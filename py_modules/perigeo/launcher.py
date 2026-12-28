@@ -7,6 +7,8 @@ de lanzamiento, en base64 para que cualquier nombre sobreviva a Steam.
 
 import os
 
+# deckman reconoce el acceso por este nombre para no tratarlo como un juego: si
+# cambia aquí, hay que cambiarlo también allí (`lanzadorPerigeo`).
 NOMBRE = "perigeo-moonlight"
 GUION = """#!/bin/sh
 # Generado por Perigeo. No lo edites: se reescribe.

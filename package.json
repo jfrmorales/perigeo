@@ -1,0 +1,39 @@
+{
+  "name": "perigeo",
+  "version": "0.1.0",
+  "description": "Enciende y apaga tu PC de juego desde la Steam Deck y juega con Moonlight.",
+  "type": "module",
+  "private": true,
+  "license": "BSD-3-Clause",
+  "author": "Jose Morales",
+  "packageManager": "pnpm@10.34.10",
+  "scripts": {
+    "build": "rollup -c",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src tests/web",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@decky/api": "1.2.0",
+    "tslib": "2.9.1"
+  },
+  "devDependencies": {
+    "@decky/rollup": "1.0.2",
+    "@decky/ui": "5.0.4",
+    "@eslint/js": "10.0.1",
+    "@types/react": "19.1.1",
+    "@types/react-dom": "19.1.1",
+    "@types/react-router": "5.1.20",
+    "eslint": "10.17.0",
+    "rollup": "4.71.1",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.77.0",
+    "vitest": "5.1.2"
+  },
+  "pnpm": {
+    "peerDependencyRules": {
+      "ignoreMissing": ["react", "react-dom"]
+    },
+    "onlyBuiltDependencies": ["esbuild"]
+  }
+}

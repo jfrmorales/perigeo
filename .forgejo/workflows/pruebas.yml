@@ -1,0 +1,71 @@
+# make check y make build en cada push. El runner no puede levantar contenedores
+# dentro del job, así que cada job usa ya la imagen que necesita y pasa
+# PERIGEO_SIN_CONTENEDOR=1. Las versiones de imagen son las de
+# scripts/contenedor.sh y Containerfile: cámbialas en los dos sitios.
+name: pruebas
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    runs-on: docker
+    timeout-minutes: 15
+    container:
+      image: docker.io/library/python:3.14.8-bookworm
+    env:
+      PERIGEO_SIN_CONTENEDOR: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      # A mano: actions/checkout necesita node dentro del contenedor.
+      - name: clonar
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          proto="${GITHUB_SERVER_URL%%://*}"
+          host="${GITHUB_SERVER_URL#*://}"
+          git config --global --add safe.directory '*'
+          git init -q .
+          git remote add origin "$proto://x-access-token:$TOKEN@$host/$GITHUB_REPOSITORY"
+          git fetch -q --depth 1 origin "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: dependencias
+        run: pip install --no-cache-dir -r requirements-dev.txt
+      - name: comprobar
+        run: make check-python
+
+  web:
+    runs-on: docker
+    timeout-minutes: 20
+    container:
+      image: docker.io/library/node:24.24.0-bookworm
+    env:
+      PERIGEO_SIN_CONTENEDOR: "1"
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+    steps:
+      - name: clonar
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          proto="${GITHUB_SERVER_URL%%://*}"
+          host="${GITHUB_SERVER_URL#*://}"
+          git config --global --add safe.directory '*'
+          git init -q .
+          git remote add origin "$proto://x-access-token:$TOKEN@$host/$GITHUB_REPOSITORY"
+          git fetch -q --depth 1 origin "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: comprobar
+        run: make check-web
+      # La imagen de node trae python3, que basta para empaquetar.
+      - name: compilar y empaquetar
+        run: |
+          sh scripts/build-web.sh
+          python3 scripts/empaquetar.py

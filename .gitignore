@@ -1,0 +1,7 @@
+/dist/
+/node_modules/
+/.cache/
+__pycache__/
+*.pyc
+# Dirección de tu Steam Deck; el ejemplo sí se versiona.
+/deck.local.env

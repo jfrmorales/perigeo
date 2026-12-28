@@ -31,6 +31,8 @@ En el menú de acceso rápido («···»):
 - **Juegos** del PC (los que Moonlight tiene guardados) y un botón para abrir Moonlight.
 - Si lanzas algo con el PC apagado, **pregunta antes de encender**. «Cancelar» es lo enfocado y lo que vale si no
   respondes en 20 segundos; la pulsación que abre la pregunta no cuenta.
+- **Fuera de casa sin guiones**: conecta y cierra WireGuard o Tailscale, y enciende el PC a través de otro equipo de
+  tu red.
 - Al cerrar Moonlight pregunta si apagar (por defecto, dejarlo encendido; se puede desactivar).
 - Opcional: ejecuta una orden tuya **al terminar de jugar** (por ejemplo, cerrar la VPN).
 - **Avisa de versiones nuevas** con un botón para actualizar (se puede desactivar).
@@ -52,7 +54,7 @@ apaga nada.
 ## Cómo funciona
 
 - **Estado**: pregunta al servidor GameStream del PC (`/serverinfo`) cada 3 segundos, solo con el panel abierto.
-- **Encender**: envía un paquete Wake-on-LAN, o ejecuta la orden que tú digas.
+- **Encender**: envía un paquete Wake-on-LAN, se lo pide por SSH a otro equipo, o ejecuta la orden que tú digas.
 - **Apagar**: se conecta por SSH y ejecuta la orden de apagado, o la que tú digas.
 - **Jugar**: abre Moonlight mediante un acceso oculto en tu biblioteca, llamado como el último juego lanzado.
   Resolución, bitrate y HDR son los que tengas en Moonlight.
@@ -66,12 +68,12 @@ el [aviso de versiones](#actualizar), que se puede desactivar. Más en
 - Steam Deck (o SteamOS en modo juego) con [Decky Loader](https://decky.xyz).
 - Moonlight (Flatpak o nativo) con el PC **ya emparejado**. Perigeo lee los equipos de su configuración y nunca la
   modifica.
-- Para encender: Wake-on-LAN activado en el PC, o una orden propia.
+- Para encender: Wake-on-LAN activado en el PC (y, fuera de casa, un equipo siempre encendido), o una orden propia.
 - Para apagar: SSH en el PC, o una orden propia.
 
 ## Instalación
 
-1. En la Deck, en modo escritorio, descarga `perigeo-0.2.0.zip` de la
+1. En la Deck, en modo escritorio, descarga `perigeo-0.3.0.zip` de la
    [última versión](https://github.com/jfrmorales/perigeo/releases/latest).
 2. Vuelve al modo juego.
 3. En Decky: Ajustes → General → activa el modo desarrollador → Desarrollador → *Instalar plugin desde ZIP*.
@@ -104,6 +106,7 @@ Los equipos aparecen solos. En **Ajustes** se elige, para cada uno, cómo encend
 | Acción | Método | Para qué |
 |---|---|---|
 | Encender | Wake-on-LAN | Deck y PC en la misma red |
+| Encender | A través de otro equipo (SSH) | Fuera de casa, u otra red |
 | Encender | Orden | Panel web, VPN previa, Home Assistant… |
 | Apagar | SSH | Lo normal |
 | Apagar | Orden | Cualquier otra cosa |
@@ -124,9 +127,9 @@ Un ejemplo de cada método, paso a paso, en [docs/CONFIGURACION.md](docs/CONFIGU
 
 ## Preguntas frecuentes
 
-**¿Funciona fuera de casa?** Wake-on-LAN no sale de tu red. Hace falta una VPN y una orden propia que la abra y pida
-el encendido a algo que esté siempre en casa. Para cerrar la VPN al terminar, ponlo en
-[la orden al terminar](docs/CONFIGURACION.md#orden-al-terminar).
+**¿Funciona fuera de casa?** Sí, sin guiones: elige tu [VPN](docs/CONFIGURACION.md#vpn) (WireGuard o Tailscale) y,
+como Wake-on-LAN no atraviesa la VPN, [un equipo de casa que encienda el PC](docs/CONFIGURACION.md#encender-a-través-de-otro-equipo).
+Nada se conecta sin que lo confirmes.
 
 **¿Qué es el acceso con el nombre de un juego y «(Moonlight)»?** El que usa Perigeo para lanzar. Está oculto; si lo
 borras, se crea otro.

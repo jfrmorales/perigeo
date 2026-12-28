@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.3.0 — sin publicar
+
+- VPN integrada por equipo: WireGuard y demás de NetworkManager, o Tailscale. Solo cierra la que abrió.
+- Encendido a través de otro equipo por SSH, con guion de ejemplo.
+- Un apagado ya no se da por bueno si lo que ha pasado es que se ha caído la VPN.
+
 ## 0.2.0 — 28/12/2026
 
 - Aviso de versión nueva en el panel, con botón para actualizar mediante el instalador de Decky. Desactivable.

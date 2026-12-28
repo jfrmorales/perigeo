@@ -10,6 +10,7 @@ Interfaz (TypeScript, dentro de Steam)          Backend (Python, sin root)
   lib/shortcut   acceso oculto de Steam             perigeo/wol          paquete mágico
   lib/update     versión nueva                     perigeo/settings     ajustes en JSON
   lib/updater    une update con Decky
+                                                    perigeo/vpn          NetworkManager y Tailscale
   lib/{i18n,args,gate,base64}  lógica pura
                                                     perigeo/launcher     guion de Moonlight
 ```
@@ -20,6 +21,7 @@ Interfaz (TypeScript, dentro de Steam)          Backend (Python, sin root)
 
 | Estado | Cuándo |
 |---|---|
+| `away` | No responde, hay VPN configurada y cerrada, y casa no responde (o no hay dirección de casa) |
 | `off` | No responde y no hay encendido en curso |
 | `booting` | No responde y hay un encendido en curso |
 | `ready` | Responde, `currentgame` = 0 |
@@ -46,3 +48,10 @@ Resolución, bitrate y HDR son los de Moonlight.
 Al abrir el panel, `lib/update.checkForUpdate` pide `releases/latest` a GitHub como mucho cada 24 h y guarda la
 fecha y lo hallado en los ajustes (`check_updates`, `update_checked_at`, `update_found`). La versión instalada sale
 de `package.json` al compilar. «Actualizar» llama al instalador interno de Decky (ver [HALLAZGOS](HALLAZGOS.md)).
+
+## VPN
+
+`perigeo/vpn` lee con `nmcli` y sube o baja en la sesión del usuario (`systemd-run --user`), o usa `tailscale`. Las
+que abre se apuntan en `vpn.json`, en la carpeta de datos del plugin, con el `boot_id`. `lib/flow` decide cuándo se
+abre (solo tras confirmar) y cuándo se cierra (fin de sesión, apagado, lanzamiento cancelado o fallido), y el backend
+se niega a abrirla si casa responde. `power` no da por apagado un PC si lo que se ha caído es la VPN.

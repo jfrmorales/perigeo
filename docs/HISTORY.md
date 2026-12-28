@@ -1,5 +1,19 @@
 # Historia
 
+## 0.3.0 (diciembre de 2026, sin publicar)
+
+Según [PLAN-0.3.0.md](PLAN-0.3.0.md). Sin probar en una Deck.
+
+Decisiones al desarrollar:
+
+- El backend tampoco abre la VPN si casa responde, aunque el estado de la pantalla fuera antiguo.
+- «Conectar VPN» también pide confirmación.
+- En «Abrir Moonlight» fuera de casa hay «Abrir sin VPN».
+- Si el PC queda listo pero hay otro juego delante, la VPN se queda abierta.
+- Si no se ve el PC al empezar a apagar, la VPN está cerrada y casa no responde, es un error.
+- Una orden para subir la VPN que falla o caduca cuenta como buena si la VPN ha quedado arriba.
+- «Probar» no puede saber el permiso de Tailscale sin cambiar nada: solo lo dice para NetworkManager.
+
 ## 0.2.0 (diciembre de 2026)
 
 Según [PLAN-0.2.0.md](PLAN-0.2.0.md), más un nombre propio por equipo.

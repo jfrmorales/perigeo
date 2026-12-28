@@ -38,7 +38,7 @@ The command is a program plus its arguments, written on one line (`~/bin/wake-pc
 - It runs as the Deck user, without `sudo` and without Steam's environment (`LD_PRELOAD`, `LD_LIBRARY_PATH`).
 - The script must be executable (`chmod +x`).
 
-Example: bring up a VPN and ask a web panel to wake the PC. The password lives in a separate file with `600`
+You do not need a script for the VPN: see [VPN](#vpn). Example: bring up a VPN and ask a web panel to wake the PC. The password lives in a separate file with `600`
 permissions, never in the settings or in the command.
 
 ```bash
@@ -46,7 +46,7 @@ permissions, never in the settings or in the command.
 # ~/bin/wake-pc.sh
 set -eu
 echo "Bringing up the VPN"
-nmcli connection up my-vpn >/dev/null
+systemd-run --user --wait --pipe --quiet --collect nmcli connection up my-vpn >/dev/null
 echo "Requesting power on"
 curl -fsS -m 15 --netrc-file "$HOME/.config/perigeo/panel.netrc" -X POST http://192.0.2.5/wake
 echo "Request sent"
@@ -55,8 +55,98 @@ echo "Request sent"
 With **Home Assistant**, do the same with its API and a token read from a file:
 `curl -fsS -H @"$HOME/.config/perigeo/ha-header" -d '{"entity_id":"button.pc_juegos"}' http://192.0.2.5:8123/api/services/button/press`.
 
-If you only need the VPN to play, close it with the [command run when you finish](#command-run-when-you-finish).
-While the VPN is down the PC shows as "off or unreachable", and launching a game asks you before running anything.
+**Beware of `nmcli`**: run from Perigeo, a plain `nmcli connection up` fails with "Not authorized to control
+networking", because the plugin runs outside your session. Prefix it with `systemd-run --user --wait --pipe --quiet
+--collect`, as in the example.
+
+## Power on through another machine
+
+A Wake-on-LAN packet does not leave your network, nor cross WireGuard or Tailscale. If you have a machine that is
+always on at home (a Raspberry Pi, a NAS, a server), Perigeo can log into it over SSH so it sends the packet.
+
+| Setting | Example | Default |
+|---|---|---|
+| User | `player` | required |
+| Relay machine address | `192.0.2.5` | required |
+| SSH port | `22` | `22` |
+| Private key path | `~/.ssh/perigeo_wake` | SSH's |
+| Remote command | `wakeonlan {mac}` | `wakeonlan {mac}` |
+
+`{mac}` is replaced by the PC's MAC (the one in settings, or Moonlight's). The command is repeated every 30 s until
+the PC answers or 3 minutes go by. If it fails the first time, you are told right away.
+
+Better use a key that can only do that, with [the example script](ejemplos/perigeo-wol) (comments in Spanish), which
+has the MAC written in and reads no arguments (it only needs Python 3 on the relay):
+
+1. On the Deck: `ssh-keygen -t ed25519 -f ~/.ssh/perigeo_wake -N ''`
+2. On the relay: copy `perigeo-wol` to `~/bin/`, set your MAC and your network's broadcast, and `chmod +x`.
+3. In its `~/.ssh/authorized_keys`:
+
+   ```
+   command="/home/player/bin/perigeo-wol",restrict ssh-ed25519 AAAA... perigeo
+   ```
+
+With such a key, the remote command in settings is ignored.
+
+## VPN
+
+To play away from home. In the PC's settings, **VPN** section: type, connection and home address. **Test** only looks
+(does it exist, is it allowed, is it connected, does home answer); it connects nothing.
+
+How it behaves:
+
+- If the **home address** answers, you are at home and the VPN is not opened.
+- If the PC does not answer, the VPN is off and home does not answer, the panel says "Away from home: VPN off" and
+  offers **Connect VPN**. Picking a game asks before connecting. Nothing connects without confirmation.
+- Perigeo **only closes the VPN it opened**: when the session ends (after the shutdown and the command run when you
+  finish), when you power off from the menu, or if you cancel or the launch fails. If you connected it with the
+  button, it stays until then or until **Disconnect VPN**. If it was already connected, it is left alone.
+- If you bring it down and up again outside Perigeo while Perigeo has it noted as its own, it cannot tell and will
+  close it.
+- Updating or reloading the plugin does not close it.
+
+### Home address
+
+`host:port` (for IPv6, `[address]:port`) of something that accepts TCP connections **only when you are home**: the
+router's web page, the relay machine… Empty, the relay machine is used if configured; otherwise there is no way to
+know where you are and the panel just says "VPN off".
+
+**Known limit**: on someone else's network with the same addresses as yours, another device may answer at that address
+and Perigeo will think you are home. Pick an unusual port.
+
+### WireGuard
+
+1. In Desktop Mode, import your VPN file into NetworkManager and keep it from connecting by itself:
+
+   ```bash
+   sudo nmcli connection import type wireguard file my-vpn.conf
+   ```
+
+   ```bash
+   sudo nmcli connection modify my-vpn connection.autoconnect no
+   ```
+
+2. In Perigeo: type "WireGuard or other", pick the connection and set the home address. No password is needed: your
+   user brings it up. **Test** should say "allowed".
+
+Other NetworkManager VPNs (OpenVPN…) work too if they ask for no password when connecting.
+
+### Tailscale
+
+**Not yet checked on a Deck.**
+
+1. Install Tailscale (it does not ship with SteamOS) and log in from Desktop Mode.
+2. Let your user control it, once:
+
+   ```bash
+   sudo tailscale set --operator=deck
+   ```
+
+3. To reach the PC: install Tailscale on it too and **add its Tailscale address in Moonlight** (Perigeo tries the
+   addresses Moonlight has), or set up a *subnet router* at home.
+4. In Perigeo: type "Tailscale" and the home address.
+
+Perigeo only runs `tailscale up` and `tailscale down`; it does not log in or change settings.
 
 ## Power off over SSH
 
@@ -95,7 +185,7 @@ It succeeds if it exits with 0 and the PC stops answering.
 #!/bin/sh
 # ~/bin/shutdown-pc.sh
 set -eu
-nmcli connection up my-vpn >/dev/null
+systemd-run --user --wait --pipe --quiet --collect nmcli connection up my-vpn >/dev/null
 ssh -i "$HOME/.ssh/perigeo_off" -o BatchMode=yes player@192.0.2.10 || true
 echo "Power-off request sent"
 ```
@@ -119,11 +209,11 @@ powered on. Nor does it cover what does not go through that session: powering of
 played, or a session that ends with the Deck off or Decky restarted.
 
 Example, closing the VPN that the power-on command opened: `~/bin/close-vpn.sh`, or just
-`nmcli connection down my-vpn`.
+`systemd-run --user --wait --pipe --quiet --collect nmcli connection down my-vpn`.
 
 ```bash
 #!/bin/sh
 # ~/bin/close-vpn.sh
-nmcli connection down my-vpn >/dev/null 2>&1 || true
+systemd-run --user --wait --pipe --quiet --collect nmcli connection down my-vpn >/dev/null 2>&1 || true
 echo "VPN closed"
 ```

@@ -33,6 +33,8 @@ In the Quick Access menu («···»):
 - The PC's **games** (the ones Moonlight has saved) and a button to open Moonlight.
 - Launching something while the PC is off **asks before powering it on**. "Cancel" is focused and is what happens if
   you don't answer within 20 seconds; the button press that opens the prompt is ignored.
+- **Away from home without scripts**: connects and closes WireGuard or Tailscale, and powers the PC on through
+  another machine on your network.
 - When Moonlight closes, it asks whether to power off (default: leave it on; can be disabled).
 - Optional: runs a command of yours **when you finish playing** (to close a VPN, for instance).
 - **Announces new versions**, with a button to update (can be disabled).
@@ -54,7 +56,7 @@ anything on or off.
 ## How it works
 
 - **Status**: asks the PC's GameStream host (`/serverinfo`) every 3 seconds, only while the panel is open.
-- **Power on**: sends a Wake-on-LAN packet, or runs a command of yours.
+- **Power on**: sends a Wake-on-LAN packet, asks another machine to over SSH, or runs a command of yours.
 - **Power off**: connects over SSH and runs the shutdown command, or runs one of yours.
 - **Play**: opens Moonlight through a hidden shortcut in your library, named after the last game launched.
   Resolution, bitrate and HDR are whatever you set in Moonlight.
@@ -68,12 +70,12 @@ It runs without root and opens no ports. Beyond your network and your own comman
 - Steam Deck (or SteamOS in Game Mode) with [Decky Loader](https://decky.xyz).
 - Moonlight (Flatpak or native) with the PC **already paired**. Perigeo reads the PCs from its configuration and never
   changes it.
-- To power on: Wake-on-LAN enabled on the PC, or your own command.
+- To power on: Wake-on-LAN enabled on the PC (and, away from home, an always-on machine), or your own command.
 - To power off: SSH on the PC, or your own command.
 
 ## Install
 
-1. On the Deck, in Desktop Mode, download `perigeo-0.2.0.zip` from the
+1. On the Deck, in Desktop Mode, download `perigeo-0.3.0.zip` from the
    [latest release](https://github.com/jfrmorales/perigeo/releases/latest).
 2. Go back to Game Mode.
 3. In Decky: Settings → General → turn on Developer mode → Developer → *Install Plugin from ZIP File*.
@@ -106,6 +108,7 @@ PCs show up on their own. In **Settings** you choose, for each one, how to power
 | Action | Method | When |
 |---|---|---|
 | Power on | Wake-on-LAN | Deck and PC on the same network |
+| Power on | Through another machine (SSH) | Away from home, or another network |
 | Power on | Command | Web panel, VPN first, Home Assistant… |
 | Power off | SSH | The usual choice |
 | Power off | Command | Anything else |
@@ -126,9 +129,10 @@ A step-by-step example of each method in [docs/CONFIGURATION.en.md](docs/CONFIGU
 
 ## FAQ
 
-**Does it work away from home?** Wake-on-LAN does not leave your network. You need a VPN and a command of yours that
-brings it up and asks something that is always on at home to wake the PC. To close the VPN afterwards, use
-[the command run when you finish](docs/CONFIGURATION.en.md#command-run-when-you-finish).
+**Does it work away from home?** Yes, without scripts: pick your [VPN](docs/CONFIGURATION.en.md#vpn) (WireGuard or
+Tailscale) and, since Wake-on-LAN does not cross a VPN,
+[a machine at home that wakes the PC](docs/CONFIGURATION.en.md#power-on-through-another-machine). Nothing connects
+unless you confirm it.
 
 **What is the shortcut with a game's name and "(Moonlight)"?** The one Perigeo launches with. It is hidden; if you
 delete it, a new one is created.

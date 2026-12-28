@@ -14,6 +14,13 @@ está disponible, abre una incidencia pidiendo contacto, sin detalles.
   General). Solo ofrece instalar un fichero de las versiones de este repositorio con huella SHA-256 bien formada, y
   lo instala Decky tras su propia confirmación. La huella viene de la misma respuesta de GitHub: protege de una
   descarga corrupta, no de una cuenta comprometida.
+- VPN: Perigeo ejecuta `nmcli` (subir y bajar, con `systemd-run --user`, solo por el UUID elegido) o `tailscale up` y
+  `down`. No lee ni guarda claves de la VPN, no inicia sesión y no eleva permisos.
+- Encendido por otro equipo: la clave no lleva contraseña. Restríngela con `command="…",restrict` al guion de
+  [docs/ejemplos/perigeo-wol](docs/ejemplos/perigeo-wol): con ella solo se puede encender ese PC. La MAC que
+  sustituye a `{mac}` se valida antes.
+- La dirección de casa se comprueba con una conexión TCP sin autenticar: quien controle la red ajena puede hacer que
+  Perigeo crea estar en casa (y no abra la VPN), no que la abra ni que encienda nada.
 - `Moonlight.conf` (que contiene la clave del cliente) solo se lee.
 - `/serverinfo` va por HTTP sin cifrar; el identificador que devuelve evita confundir equipos, no autentica.
 - La clave SSH no lleva contraseña: restríngela en el PC a la orden de apagado

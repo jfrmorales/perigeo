@@ -38,7 +38,7 @@ La orden es un programa con sus argumentos, escrita en una línea (`~/bin/encend
 - Se ejecuta como el usuario de la Deck, sin `sudo`, sin el entorno de Steam (`LD_PRELOAD`, `LD_LIBRARY_PATH`).
 - El guion necesita permiso de ejecución (`chmod +x`).
 
-Ejemplo: levantar una VPN y pedir el encendido a un panel web. La contraseña va en un fichero aparte con permisos
+Para la VPN no hace falta un guion: ver [VPN](#vpn). Ejemplo: levantar una VPN y pedir el encendido a un panel web. La contraseña va en un fichero aparte con permisos
 `600`, nunca en los ajustes ni en la orden.
 
 ```bash
@@ -46,7 +46,7 @@ Ejemplo: levantar una VPN y pedir el encendido a un panel web. La contraseña va
 # ~/bin/encender-pc.sh
 set -eu
 echo "Abriendo la VPN"
-nmcli connection up mi-vpn >/dev/null
+systemd-run --user --wait --pipe --quiet --collect nmcli connection up mi-vpn >/dev/null
 echo "Pidiendo el encendido"
 curl -fsS -m 15 --netrc-file "$HOME/.config/perigeo/panel.netrc" -X POST http://192.0.2.5/encender
 echo "Petición enviada"
@@ -55,8 +55,98 @@ echo "Petición enviada"
 Con **Home Assistant**, lo mismo con su API y un testigo leído de un fichero:
 `curl -fsS -H @"$HOME/.config/perigeo/ha-cabecera" -d '{"entity_id":"button.pc_juegos"}' http://192.0.2.5:8123/api/services/button/press`.
 
-Si la VPN solo hace falta para jugar, ciérrala con la [orden al terminar](#orden-al-terminar). Sin la VPN
-levantada el PC figura como «apagado o inalcanzable», y al lanzar un juego se te preguntará antes de ejecutar nada.
+**Ojo con `nmcli`**: lanzado desde Perigeo, `nmcli connection up` a secas falla con «Not authorized to control
+networking», porque el plugin corre fuera de tu sesión. Hay que anteponer `systemd-run --user --wait --pipe --quiet
+--collect`, como en el ejemplo.
+
+## Encender a través de otro equipo
+
+Un paquete Wake-on-LAN no sale de tu red ni atraviesa WireGuard o Tailscale. Si tienes un equipo siempre encendido
+en casa (una Raspberry Pi, un NAS, un servidor), Perigeo puede entrar en él por SSH para que envíe el paquete.
+
+| Ajuste | Ejemplo | Por defecto |
+|---|---|---|
+| Usuario | `jugador` | obligatorio |
+| Dirección del equipo intermedio | `192.0.2.5` | obligatoria |
+| Puerto SSH | `22` | `22` |
+| Ruta de la clave privada | `~/.ssh/perigeo_encender` | la de SSH |
+| Orden remota | `wakeonlan {mac}` | `wakeonlan {mac}` |
+
+`{mac}` se sustituye por la MAC del PC (la de los ajustes o la de Moonlight). La orden se repite cada 30 s hasta que
+el PC responde o pasan 3 minutos. Si falla la primera vez, se avisa enseguida.
+
+Lo recomendable es una clave que solo sirva para eso, con [el guion de ejemplo](ejemplos/perigeo-wol), que lleva la
+MAC fija y no lee argumentos (solo necesita Python 3 en el equipo intermedio):
+
+1. En la Deck: `ssh-keygen -t ed25519 -f ~/.ssh/perigeo_encender -N ''`
+2. En el equipo intermedio: copia `perigeo-wol` a `~/bin/`, pon tu MAC y la difusión de tu red, y `chmod +x`.
+3. En su `~/.ssh/authorized_keys`:
+
+   ```
+   command="/home/jugador/bin/perigeo-wol",restrict ssh-ed25519 AAAA... perigeo
+   ```
+
+Con la clave así, la orden remota de los ajustes se ignora.
+
+## VPN
+
+Para jugar fuera de casa. En los ajustes del equipo, sección **VPN**: tipo, conexión y dirección de casa. **Probar**
+solo mira (si existe, si hay permiso, si está conectada y si responde casa); no conecta nada.
+
+Cómo se comporta:
+
+- Si la **dirección de casa** responde, estás en casa y la VPN no se abre.
+- Si el PC no responde, la VPN está cerrada y casa no responde, el panel dice «Fuera de casa: VPN cerrada» y ofrece
+  **Conectar VPN**. Al elegir un juego pregunta antes de conectarla. Nada se conecta sin confirmar.
+- Perigeo **solo cierra la VPN que abrió él**: al terminar la sesión (después del apagado y de la orden al terminar),
+  al apagar desde el menú o si cancelas o falla el lanzamiento. Si la conectaste con el botón, se queda hasta
+  entonces o hasta **Desconectar VPN**. Si ya estaba conectada, no la toca.
+- Si la bajas y la vuelves a subir por fuera mientras Perigeo la tiene apuntada como suya, no puede distinguirlo y
+  la cerrará.
+- Actualizar o recargar el plugin no la cierra.
+
+### Dirección de casa
+
+`equipo:puerto` (con IPv6, `[dirección]:puerto`) de algo que acepte conexiones TCP **solo estando en casa**: la
+página del router, el equipo intermedio… Vacía, se usa el equipo intermedio si lo tienes configurado; si no, no se
+puede saber dónde estás y el panel solo dice «VPN cerrada».
+
+**Límite conocido**: en una red ajena con las mismas direcciones que la tuya, otro equipo puede contestar en esa
+dirección y Perigeo creerá que estás en casa. Elige un puerto poco común.
+
+### WireGuard
+
+1. En modo escritorio, importa el fichero de tu VPN en NetworkManager y evita que se conecte sola:
+
+   ```bash
+   sudo nmcli connection import type wireguard file mi-vpn.conf
+   ```
+
+   ```bash
+   sudo nmcli connection modify mi-vpn connection.autoconnect no
+   ```
+
+2. En Perigeo: tipo «WireGuard u otra», elige la conexión y pon la dirección de casa. No hace falta contraseña: la
+   sube tu usuario. **Probar** debe decir «con permiso».
+
+Sirve igual para otras VPN de NetworkManager (OpenVPN…) que no pidan contraseña al conectar.
+
+### Tailscale
+
+**Sin comprobar en una Deck.**
+
+1. Instala Tailscale (es aparte: no viene en SteamOS) e inicia sesión desde el modo escritorio.
+2. Permite que tu usuario lo maneje, una sola vez:
+
+   ```bash
+   sudo tailscale set --operator=deck
+   ```
+
+3. Para llegar al PC: instala Tailscale también en él y **añade su dirección de Tailscale en Moonlight** (Perigeo
+   prueba las direcciones que Moonlight tenga), o configura en casa un *subnet router*.
+4. En Perigeo: tipo «Tailscale» y la dirección de casa.
+
+Perigeo solo hace `tailscale up` y `tailscale down`; no inicia sesión ni cambia ajustes.
 
 ## Apagar por SSH
 
@@ -95,7 +185,7 @@ por buena si sale con 0 y el PC deja de responder.
 #!/bin/sh
 # ~/bin/apagar-pc.sh
 set -eu
-nmcli connection up mi-vpn >/dev/null
+systemd-run --user --wait --pipe --quiet --collect nmcli connection up mi-vpn >/dev/null
 ssh -i "$HOME/.ssh/perigeo_apagar" -o BatchMode=yes jugador@192.0.2.10 || true
 echo "Orden de apagado enviada"
 ```
@@ -120,11 +210,11 @@ encendiendo. Tampoco cubre lo que no pasa por esa sesión: un apagado desde el m
 que termina con la Deck apagada o Decky reiniciado.
 
 Ejemplo, para cerrar la VPN que abrió la orden de encendido: `~/bin/cerrar-vpn.sh`, o directamente
-`nmcli connection down mi-vpn`.
+`systemd-run --user --wait --pipe --quiet --collect nmcli connection down mi-vpn`.
 
 ```bash
 #!/bin/sh
 # ~/bin/cerrar-vpn.sh
-nmcli connection down mi-vpn >/dev/null 2>&1 || true
+systemd-run --user --wait --pipe --quiet --collect nmcli connection down mi-vpn >/dev/null 2>&1 || true
 echo "VPN cerrada"
 ```

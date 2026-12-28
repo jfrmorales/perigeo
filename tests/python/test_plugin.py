@@ -11,6 +11,7 @@ import types
 import unittest
 
 import base
+from perigeo import moonlight
 
 # El Python de Decky solo trae lo que su empaquetado incluye. Añadir algo aquí
 # exige comprobarlo en la Deck (ver docs/HALLAZGOS.md).
@@ -59,6 +60,20 @@ class Plugin(unittest.TestCase):
                 self.assertEqual((await plugin.get_prefs())["selected"], base.UUID)
                 self.assertTrue((await plugin.run_after_session(base.UUID))["ok"])
                 self.assertFalse(await plugin.is_busy())
+
+                # El nombre propio sustituye al de Moonlight, solo en el equipo elegido.
+                conf = os.path.join(carpeta, moonlight.RUTAS[0])
+                os.makedirs(os.path.dirname(conf), exist_ok=True)
+                otro = base.UUID.replace("1", "6")
+                with open(conf, "w", encoding="utf-8") as fichero:
+                    fichero.write(f"[hosts]\n1\\hostname=Moonshine\n1\\uuid={base.UUID}\n"
+                                  f"2\\hostname=Moonshine\n2\\uuid={otro}\nsize=2\n")
+                config = await plugin.get_config(base.UUID)
+                await plugin.set_config(base.UUID, {**config, "name": " PC del  salón "})
+                nombres = [(e["name"], e["moonlight_name"]) for e in await plugin.get_hosts()]
+                self.assertEqual(nombres, [("PC del salón", "Moonshine"), ("Moonshine", "Moonshine")])
+                await plugin.set_config(base.UUID, {**config, "name": "  "})
+                self.assertEqual((await plugin.get_hosts())[0]["name"], "Moonshine")
                 await plugin._unload()
 
             asyncio.run(guion())

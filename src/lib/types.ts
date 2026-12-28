@@ -8,7 +8,9 @@ export interface App {
 
 export interface Host {
   uuid: string;
+  /** El elegido en los ajustes o, si no hay, el de Moonlight. */
   name: string;
+  moonlight_name: string;
   mac: string;
   addresses: { host: string; port: number }[];
   apps: App[];
@@ -33,6 +35,8 @@ export interface Status {
 }
 
 export interface Config {
+  /** Vacío: el de Moonlight. */
+  name: string;
   power_on: {
     method: "wol" | "orden";
     mac: string;

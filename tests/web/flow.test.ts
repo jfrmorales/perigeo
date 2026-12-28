@@ -6,6 +6,7 @@ const host: Host = {
   uuid: "u",
   name: "pc-juegos",
   mac: "",
+  moonlight_name: "pc-juegos",
   addresses: [{ host: "192.0.2.10", port: 47989 }],
   apps: [],
 };

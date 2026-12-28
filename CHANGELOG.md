@@ -4,6 +4,7 @@
 
 - Aviso de versión nueva en el panel, con botón para actualizar mediante el instalador de Decky. Desactivable.
 - Orden opcional por equipo al terminar de jugar (por ejemplo, cerrar una VPN).
+- Nombre propio para cada equipo.
 - Ajustes: página «General».
 
 ## 0.1.0 — 28/12/2026

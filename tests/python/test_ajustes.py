@@ -42,6 +42,11 @@ class Ajustes(unittest.TestCase):
             "power_off": [], "ask_off_after": "no", "sobra": 1})
         self.assertEqual(config, settings.equipo_por_defecto())
 
+    def test_nombre(self):
+        casos = (("Salón", "Salón"), (7, ""), (None, ""), ("a\nb", "a b"), ("x" * 99, "x" * 40))
+        for crudo, esperado in casos:
+            self.assertEqual(settings.normalizar_equipo({"name": crudo})["name"], esperado)
+
     def test_fichero_corrupto(self):
         os.makedirs(os.path.dirname(self.ruta))
         for contenido in ("{", "[]", ""):
@@ -88,7 +93,8 @@ class Ajustes(unittest.TestCase):
             json.dump({"version": 1, "selected": base.UUID, "shortcut": 123,
                        "hosts": {base.UUID: equipo}}, f)
         ajustes = settings.Ajustes(self.ruta)
-        self.assertEqual(ajustes.equipo(base.UUID), {**equipo, "after_session": {"command": []}})
+        nuevos = {"name": "", "after_session": {"command": []}}
+        self.assertEqual(ajustes.equipo(base.UUID), {**equipo, **nuevos})
         self.assertEqual((ajustes.preferencias()["selected"], ajustes.preferencias()["shortcut"]),
                          (base.UUID, 123))
         self.assertTrue(ajustes.preferencias()["check_updates"])

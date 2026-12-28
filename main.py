@@ -30,7 +30,12 @@ class Plugin:
         raise ValueError("equipo desconocido")
 
     async def get_hosts(self):
-        return moonlight.leer_equipos(decky.DECKY_USER_HOME)
+        """Con el nombre elegido en los ajustes; el de Moonlight va aparte."""
+        equipos = moonlight.leer_equipos(decky.DECKY_USER_HOME)
+        for equipo in equipos:
+            equipo["moonlight_name"] = equipo["name"]
+            equipo["name"] = self.ajustes().equipo(equipo["uuid"])["name"] or equipo["name"]
+        return equipos
 
     async def get_prefs(self):
         return self.ajustes().preferencias()

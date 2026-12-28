@@ -13,6 +13,9 @@ They come from Moonlight (`Moonlight.conf`, Flatpak or native): name, addresses,
 pair it in Moonlight. All addresses are tried at once, and the first one (manual, local, remote) that answers with
 the PC's identifier is used.
 
+The name is the one the host announces (Moonshine, for instance, announces itself as such). You can set another one in
+the settings, handy when several PCs share a name. It only changes how it looks in Perigeo: Moonlight is not touched.
+
 ## Power on with Wake-on-LAN
 
 | Setting | Example | Default |

@@ -13,6 +13,9 @@ Salen de Moonlight (`Moonlight.conf`, Flatpak o nativo): nombre, direcciones, pu
 añadir uno, emparéjalo en Moonlight. Las direcciones se prueban a la vez y vale la primera (manual, local, remota)
 que responda con el identificador del equipo.
 
+El nombre es el que anuncia el servidor (Moonshine, por ejemplo, se anuncia así). En los ajustes puedes poner otro,
+útil si tienes varios PC que se llaman igual. Solo cambia cómo se ve en Perigeo: Moonlight no se toca.
+
 ## Encender con Wake-on-LAN
 
 | Ajuste | Ejemplo | Por defecto |

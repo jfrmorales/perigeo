@@ -31,7 +31,7 @@ function Text(props: { label: string; description?: string; value: string; onCha
   );
 }
 
-function HostSettings({ host }: { host: Host }) {
+function HostSettings({ host, onSaved }: { host: Host; onSaved(): void }) {
   const [config, setConfig] = useState<Config | null>(null);
   // Las órdenes se editan como texto y se trocean al guardar.
   const [onCommand, setOnCommand] = useState("");
@@ -75,6 +75,7 @@ function HostSettings({ host }: { host: Host }) {
         after_session: { command: afterArgs },
       });
       notify(t("toast_saved"));
+      onSaved();
     } catch (error) {
       notify(errorText("interno", String(error)));
     }
@@ -86,6 +87,14 @@ function HostSettings({ host }: { host: Host }) {
 
   return (
     <DialogBody>
+      <DialogControlsSection>
+        <Text
+          label={t("set_name", { name: host.moonlight_name })}
+          description={t("set_name_help")}
+          value={config.name}
+          onChange={(name) => setConfig({ ...config, name })}
+        />
+      </DialogControlsSection>
       <DialogControlsSection>
         <DialogControlsSectionHeader>{t("set_on")}</DialogControlsSectionHeader>
         <DropdownItem
@@ -204,12 +213,13 @@ function GeneralSettings() {
 export function SettingsPage() {
   const [hosts, setHosts] = useState<Host[] | null>(null);
 
-  useEffect(() => {
+  const load = () => {
     api
       .getHosts()
       .then(setHosts)
       .catch((error) => notify(errorText("interno", String(error))));
-  }, []);
+  };
+  useEffect(load, []);
 
   if (hosts === null) return null;
   return (
@@ -222,7 +232,7 @@ export function SettingsPage() {
             ? hosts.map((host) => ({
                 title: host.name,
                 identifier: host.uuid,
-                content: <HostSettings host={host} />,
+                content: <HostSettings host={host} onSaved={load} />,
               }))
             : [{ title: t("host"), identifier: "none", content: <Field focusable>{t("no_hosts")}</Field> }]),
           {

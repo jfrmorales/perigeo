@@ -9,10 +9,12 @@ from . import wol
 METODOS_ENCENDER = ("wol", "orden")
 METODOS_APAGAR = ("ssh", "orden")
 ORDEN_REMOTA = "sudo -n systemctl poweroff"
+NOMBRE_MAXIMO = 40
 
 
 def equipo_por_defecto():
     return {
+        "name": "",  # vacío: el de Moonlight
         "power_on": {
             "method": "wol",
             "mac": "",  # vacía: la de Moonlight
@@ -87,6 +89,7 @@ def normalizar_equipo(crudo):
     resultado = equipo_por_defecto()
     if not isinstance(crudo, dict):
         return resultado
+    resultado["name"] = " ".join(_texto(crudo.get("name"), "").split())[:NOMBRE_MAXIMO]
     for bloque, metodos in (("power_on", METODOS_ENCENDER), ("power_off", METODOS_APAGAR)):
         origen = crudo.get(bloque)
         if not isinstance(origen, dict):

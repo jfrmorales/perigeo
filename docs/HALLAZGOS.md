@@ -20,7 +20,7 @@ Lo marcado **(sin comprobar)** viene de leer código o tipos, no de una Deck. Co
 - `RunGame` recibe el `gameid` en texto, no el `appid`; el origen 100 es «desde la biblioteca».
 - Las variables del guion van en las opciones de lanzamiento delante de `%command%`.
 - Se da por hecho que `unAppID` de las notificaciones de vida coincide con el `appid` del acceso.
-- El foco inicial de la pregunta se pide con `preferredFocus` en «Cancelar» **(sin comprobar)**.
+- El foco inicial de la pregunta se pide con `preferredFocus` en «Cancelar».
 - SDL abre el teclado en pantalla al crear la ventana bajo Steam: `SDL_ENABLE_SCREEN_KEYBOARD=0` (observado por
   Moonrise).
 

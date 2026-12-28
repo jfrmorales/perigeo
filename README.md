@@ -10,8 +10,9 @@ Apollo, Moonshine…) y no hay que instalar nada en el PC.
 
 El perigeo es el punto de la órbita en el que la Luna está más cerca de la Tierra. Aquí, el PC es lo que se acerca.
 
-> **Estado: 0.1.0, probado en una sola Steam Deck** (OLED, SteamOS 3.9.5) con Moonshine: encender, apagar, lanzar y
-> preguntar al salir. Falta comprobar el mando, los ajustes y otros servidores (ver [docs/HISTORY.md](docs/HISTORY.md)).
+> **Estado: 0.1.0, probado en una sola Steam Deck** (OLED, SteamOS 3.9.5) con Moonshine: encender, apagar, lanzar,
+> preguntar al salir y manejarlo con el mando. Falta comprobar otros servidores y Wake-on-LAN y SSH sin orden propia
+> (ver [docs/HISTORY.md](docs/HISTORY.md)).
 
 <p align="center">
   <img src="assets/capturas/panel-es.png" height="300" alt="Panel de Perigeo en el menú «···»: estado, encender, apagar, abrir Moonlight y juegos">
@@ -68,9 +69,13 @@ Corre sin permisos de administrador, no abre puertos y no envía datos a ningún
 
 ## Instalación
 
-1. Consigue `perigeo-0.1.0.zip` (ver [Compilar](#compilar)).
-2. Cópialo a la Deck.
+1. En la Deck, en modo escritorio, descarga `perigeo-0.1.0.zip` de la
+   [última versión](https://github.com/jfrmorales/perigeo/releases/latest).
+2. Vuelve al modo juego.
 3. En Decky: Ajustes → General → activa el modo desarrollador → Desarrollador → *Instalar plugin desde ZIP*.
+
+**Actualizar**: Decky solo avisa de versiones nuevas de los plugins de su tienda, y Perigeo no está en ella. Descarga el
+zip nuevo e instálalo igual; los ajustes se conservan.
 
 ## Primer uso
 

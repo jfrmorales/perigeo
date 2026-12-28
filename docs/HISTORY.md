@@ -18,10 +18,11 @@ Probado el 28/12/2026 en una Deck OLED (SteamOS 3.9.5, Decky 4.0.0) con Moonshin
 - Instalación desde ZIP, estado, lista de aplicaciones y «Abrir Moonlight».
 - Lanzar una aplicación directamente y la pregunta al salir; sin respuesta, el PC sigue encendido.
 - Apagar y encender con órdenes propias, con confirmación. Sin confirmar no pasa nada. El servidor vuelve en 45 s.
+- Manejo con el mando del panel y las preguntas (confirmado por el autor).
 
 Pendiente:
 
-- Probar los botones del mando y el foco del diálogo, la pantalla de ajustes, Wake-on-LAN propio, la VPN y otra Deck.
+- Probar guardar cambios en los ajustes, los métodos Wake-on-LAN y SSH propios, la VPN, otros servidores y otra Deck.
 - Revisar lo que siga marcado en [HALLAZGOS.md](HALLAZGOS.md).
 - Orden opcional «al terminar la sesión» (por ejemplo, para cerrar una VPN cuando se deja el PC encendido).
 - Menú «Jugar desde» de la ficha de cada juego (fuera de la v1).

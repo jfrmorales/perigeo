@@ -1,0 +1,35 @@
+# Trampas de Steam, Decky y Moonlight
+
+Lo marcado **(sin comprobar)** viene de leer código o tipos, no de una Deck. Comprobarlo y quitar la marca.
+
+## Decky
+
+- El backend se ejecuta con el Python empaquetado en Decky (PyInstaller): solo están los módulos que su
+  empaquetado incluye. No hay paquete `xml`. `tests/python/test_plugin.py` limita las importaciones a una lista;
+  **(sin comprobar)** que todas las de la lista estén en la Deck.
+- Decky mete su `LD_LIBRARY_PATH` en el entorno y Steam su `LD_PRELOAD`; los procesos hijos se lanzan sin ellos
+  (`perigeo/commands.py`).
+- Sin el flag `root` en `plugin.json`, el backend corre como el usuario de la Deck.
+- `@decky/ui` no se empaqueta: lo pone Decky (`DFL`). La versión de `package.json` es la del cargador 4.0.
+
+## Steam **(todo sin comprobar)**
+
+- En modo juego gamescope solo pone delante lo que lanza Steam: Moonlight se lanza desde un acceso oculto.
+- `SteamClient.Apps.AddShortcut` puede ignorar el nombre; se fija después con `SetShortcutName`.
+- El acceso tarda un momento en aparecer en `appStore`; se espera antes de usarlo.
+- `RunGame` recibe el `gameid` en texto, no el `appid`; el origen 100 es «desde la biblioteca».
+- Las variables del guion van en las opciones de lanzamiento delante de `%command%`.
+- Se da por hecho que `unAppID` de las notificaciones de vida coincide con el `appid` del acceso.
+- El foco inicial de la pregunta se pide con `preferredFocus` en «Cancelar».
+- SDL abre el teclado en pantalla al crear la ventana bajo Steam: `SDL_ENABLE_SCREEN_KEYBOARD=0` (observado por
+  Moonrise).
+
+## Moonlight y GameStream
+
+- `Moonlight.conf` es un INI de QSettings. Dentro de `[hosts]` las claves son `1\uuid=…`. La MAC son 6 bytes en
+  `@ByteArray(…)` con escapes `\xHH`. **Nunca se escribe.**
+- La lista de juegos del fichero es la última que vio Moonlight.
+- `/serverinfo` se pide por HTTP, sin certificado. **(sin comprobar)** Sunshine podría anunciar ahí
+  `currentgame` 0 aunque haya partida; se vería «listo». La solución sería pedirlo por HTTPS con el certificado de
+  Moonlight.
+- Responder a `serverinfo` es la señal de «listo»: que el equipo responda a ping no basta.

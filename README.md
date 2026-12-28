@@ -10,8 +10,8 @@ Apollo, Moonshine…) y no hay que instalar nada en el PC.
 
 El perigeo es el punto de la órbita en el que la Luna está más cerca de la Tierra. Aquí, el PC es lo que se acerca.
 
-> **Estado: 0.3.1. La 0.3.0 está probada en una sola Steam Deck** (OLED, SteamOS 3.9.5) con Moonshine y WireGuard, también fuera
-> de casa. Falta comprobar **Tailscale**, otros servidores, varios equipos a la vez y el Wake-on-LAN directo (ver
+> **Estado: 0.3.1, probada en una sola Steam Deck** (OLED, SteamOS 3.9.5) con Moonshine y WireGuard (fuera de casa,
+> la 0.3.0). Falta comprobar **Tailscale**, otros servidores, varios equipos a la vez y el Wake-on-LAN directo (ver
 > [docs/HISTORY.md](docs/HISTORY.md)).
 
 <p align="center">

@@ -11,8 +11,8 @@ Moonshine…) and there is nothing to install on the PC.
 *Perigeo* is Spanish for perigee, the point of its orbit where the Moon is closest to Earth. Here, it is your PC that
 gets closer.
 
-> **Status: 0.3.1. 0.3.0 was tested on a single Steam Deck** (OLED, SteamOS 3.9.5) with Moonshine and WireGuard, also away from
-> home. **Tailscale**, other hosts, several PCs at once and direct Wake-on-LAN are still untested (see
+> **Status: 0.3.1, tested on a single Steam Deck** (OLED, SteamOS 3.9.5) with Moonshine and WireGuard (away from home,
+> 0.3.0). **Tailscale**, other hosts, several PCs at once and direct Wake-on-LAN are still untested (see
 > [docs/HISTORY.md](docs/HISTORY.md), in Spanish).
 
 <p align="center">

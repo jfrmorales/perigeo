@@ -6,7 +6,14 @@
   Al cargar no se mira si sigue abierta, porque Steam puede tardar en decirlo: solo se usa cuando llega su final.
 - Límite: si la sesión termina justo mientras el plugin está descargado, ese final se pierde.
 
-Sin probar en una Deck: recargar el plugin con Moonlight abierto y salir después.
+Probado el 28/12/2026 en la misma Deck, con Moonshine, pulsando los botones por CEF:
+
+- Encender desde un lanzamiento, recargar el plugin con la sesión abierta y cerrar Moonlight: sale la pregunta, con
+  «Dejar encendido» enfocado, y «Apagar» apaga el PC.
+- Lo mismo con «Abrir sin encender»: el final se atiende y la sesión guardada se borra.
+
+Sin probar: el cierre de la VPN y la orden «al terminar» después de una recarga, y la recarga de la interfaz de Steam
+entera.
 
 ## 0.3.0 (diciembre de 2026)
 

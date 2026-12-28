@@ -8,6 +8,7 @@ Interfaz (TypeScript, dentro de Steam)          Backend (Python, sin root)
   lib/flow       qué pasa al lanzar y al salir      perigeo/power        operaciones y estados
   lib/steam      une flow con Steam y Decky  <-->   perigeo/commands     órdenes sin shell
   lib/shortcut   acceso oculto de Steam             perigeo/wol          paquete mágico
+  lib/session    sesión abierta, sobrevive a recargas
   lib/update     versión nueva                     perigeo/settings     ajustes en JSON
   lib/updater    une update con Decky
                                                     perigeo/vpn          NetworkManager y Tailscale
@@ -15,7 +16,7 @@ Interfaz (TypeScript, dentro de Steam)          Backend (Python, sin root)
                                                     perigeo/launcher     guion de Moonlight
 ```
 
-`lib/flow`, `lib/update`, `lib/i18n`, `lib/args`, `lib/gate` y `lib/base64` no importan Steam ni React: son lo que se prueba.
+`lib/flow`, `lib/session`, `lib/update`, `lib/i18n`, `lib/args`, `lib/gate` y `lib/base64` no importan Steam ni React: son lo que se prueba.
 
 ## Estados
 
@@ -39,7 +40,8 @@ menú. La interfaz la consulta. Los errores viajan como códigos que `lib/i18n` 
 4. `shortcut.launchShortcut` prepara el acceso oculto (nombre y `PERIGEO_HOST`/`PERIGEO_APP` en base64) y llama a
    `RunGame`. El guion hace `exec` de `moonlight stream <equipo> <aplicación>`.
 5. Al cerrarse el acceso (`RegisterForAppLifetimeNotifications`), `flow.afterSession` pregunta si apagar y,
-   después, llama a `run_after_session` (la orden «al terminar», aparte de las operaciones).
+   después, llama a `run_after_session` (la orden «al terminar», aparte de las operaciones). El equipo de la sesión
+   está en los ajustes (`session`), por si el plugin se recarga mientras juegas.
 
 Resolución, bitrate y HDR son los de Moonlight.
 

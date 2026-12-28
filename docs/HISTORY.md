@@ -1,5 +1,13 @@
 # Historia
 
+## Sin publicar
+
+- La sesión abierta (equipo y opciones de lanzamiento) se guarda en los ajustes (`session`) y se recupera al cargar.
+  Al cargar no se mira si sigue abierta, porque Steam puede tardar en decirlo: solo se usa cuando llega su final.
+- Límite: si la sesión termina justo mientras el plugin está descargado, ese final se pierde.
+
+Sin probar en una Deck: recargar el plugin con Moonlight abierto y salir después.
+
 ## 0.3.0 (diciembre de 2026)
 
 Según [PLAN-0.3.0.md](PLAN-0.3.0.md).

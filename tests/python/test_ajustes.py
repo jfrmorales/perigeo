@@ -21,7 +21,7 @@ class Ajustes(unittest.TestCase):
         self.assertTrue(config["ask_off_after"])
         self.assertEqual(config["after_session"], {"command": []})
         self.assertEqual(ajustes.preferencias(), {
-            "selected": "", "shortcut": None, "check_updates": True,
+            "selected": "", "shortcut": None, "session": None, "check_updates": True,
             "update_checked_at": 0, "update_found": None})
         self.assertFalse(os.path.exists(self.ruta))
 
@@ -79,6 +79,17 @@ class Ajustes(unittest.TestCase):
                              ("update_found", {**hallada, "hash": 1})):
             with self.assertRaises(ValueError, msg=(clave, valor)):
                 ajustes.fijar_preferencia(clave, valor)
+
+    def test_sesion_abierta(self):
+        sesion = {"host": base.UUID, "options": "PERIGEO_HOST=aA== %command%"}
+        settings.Ajustes(self.ruta).fijar_preferencia("session", sesion)
+        ajustes = settings.Ajustes(self.ruta)
+        self.assertEqual(ajustes.preferencias()["session"], sesion)
+        for malo in ("x", {}, {"host": base.UUID}, {**sesion, "options": 1}, {**sesion, "z": ""}):
+            with self.assertRaises(ValueError, msg=malo):
+                ajustes.fijar_preferencia("session", malo)
+        ajustes.fijar_preferencia("session", None)
+        self.assertIsNone(settings.Ajustes(self.ruta).preferencias()["session"])
 
     def test_fichero_de_la_0_1_0(self):
         equipo = {

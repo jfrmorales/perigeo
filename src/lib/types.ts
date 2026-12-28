@@ -101,9 +101,16 @@ export interface UpdatePrefs {
   update_found: Release | null;
 }
 
+/** La sesión abierta: uuid del equipo y opciones con las que se lanzó. */
+export interface SessionPref {
+  host: string;
+  options: string;
+}
+
 export interface Prefs extends UpdatePrefs {
   selected: string;
   shortcut: number | null;
+  session: SessionPref | null;
 }
 
 export interface Outcome {

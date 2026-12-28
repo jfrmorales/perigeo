@@ -45,7 +45,8 @@ def equipo_por_defecto():
 
 
 # Globales, no por equipo. `selected` y `shortcut` ya venían en la 0.1.0.
-PREFERENCIAS = ("selected", "shortcut", "check_updates", "update_checked_at", "update_found")
+PREFERENCIAS = ("selected", "shortcut", "session", "check_updates", "update_checked_at",
+                "update_found")
 
 
 def _es_entero(valor):
@@ -63,11 +64,19 @@ def _es_version(valor):
     return all(valor[c] is None or isinstance(valor[c], str) for c in ("artifact", "hash"))
 
 
+def _es_sesion(valor):
+    """La sesión abierta: {host: uuid, options: opciones de lanzamiento}."""
+    return (isinstance(valor, dict) and set(valor) == {"host", "options"}
+            and all(isinstance(v, str) for v in valor.values()))
+
+
 def _valida(clave, valor):
     if clave == "selected":
         return isinstance(valor, str)
     if clave == "shortcut":
         return valor is None or _es_entero(valor)
+    if clave == "session":
+        return valor is None or _es_sesion(valor)
     if clave == "check_updates":
         return isinstance(valor, bool)
     if clave == "update_checked_at":
@@ -139,6 +148,7 @@ class Ajustes:
             "version": 1,
             "selected": "",
             "shortcut": None,
+            "session": None,
             "check_updates": True,
             "update_checked_at": 0,
             "update_found": None,

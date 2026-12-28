@@ -2,15 +2,22 @@
 // Steam está aquí; ver docs/HALLAZGOS.md.
 
 import { Router } from "@decky/ui";
-import { getLauncher, getPrefs, setPref } from "./api";
+import { getHosts, getLauncher, getPrefs, setPref } from "./api";
 import { launchOptions } from "./base64";
+import { Session } from "./session";
+import type { Host } from "./types";
 
 const NAME = "Perigeo";
 /** ELaunchSource de «lanzado desde la biblioteca». */
 const LAUNCH_SOURCE = 100;
 
 let shortcutId: number | null = null;
-let currentOptions = "";
+
+export const session = new Session({
+  load: async () => (await getPrefs()).session,
+  save: (value) => setPref("session", value),
+  hosts: getHosts,
+});
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -50,22 +57,24 @@ async function ensureShortcut(): Promise<number> {
 
 /** `false` si hay otra sesión nuestra abierta con un destino distinto. */
 export async function launchShortcut(
+  host: Host,
   title: string,
   target: { host: string; app: string } | null,
 ): Promise<boolean> {
   const id = await ensureShortcut();
+  await session.restore();
   const options = launchOptions(target);
   const running = Router.RunningApps.some((app) => isOurShortcut(Number(app.appid)));
-  if (running && options !== currentOptions) return false;
+  if (running && options !== session.options) return false;
   if (!running) {
     SteamClient.Apps.SetShortcutName(id, title);
     SteamClient.Apps.SetAppLaunchOptions(id, options);
-    currentOptions = options;
   }
   const overview = await waitForOverview(id);
   if (!overview) throw new Error("shortcut not found");
   const gameId = (overview as { m_gameid?: string }).m_gameid ?? overview.gameid;
   // Si ya está en marcha, RunGame solo lo trae delante.
   SteamClient.Apps.RunGame(gameId, "", -1, LAUNCH_SOURCE);
+  session.start(host, options);
   return true;
 }

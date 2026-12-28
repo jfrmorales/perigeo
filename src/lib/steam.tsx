@@ -7,8 +7,7 @@ import * as api from "./api";
 import { moonlightHost } from "./base64";
 import { Flows, Question } from "./flow";
 import { t } from "./i18n";
-import { isOurShortcut, launchShortcut } from "./shortcut";
-import type { Host } from "./types";
+import { isOurShortcut, launchShortcut, loadShortcutId, session } from "./shortcut";
 
 export const notify = (message: string): void => {
   toaster.toast({ title: "Perigeo", body: message });
@@ -57,9 +56,6 @@ function ask({ kind, host, game, playing, launch }: Question) {
   });
 }
 
-/** Equipo de la sesión de Moonlight que hemos abierto. */
-let sessionHost: Host | null = null;
-
 export const flows = new Flows({
   status: (uuid) => api.getStatus(uuid),
   powerOn: (uuid) => api.powerOn(uuid),
@@ -77,10 +73,7 @@ export const flows = new Flows({
     try {
       const title = app ? `${app.name} (Moonlight)` : "Moonlight";
       Navigation.CloseSideMenus();
-      if (await launchShortcut(title, target)) {
-        sessionHost = host;
-        return true;
-      }
+      if (await launchShortcut(host, title, target)) return true;
       notify(t("toast_session"));
     } catch (error) {
       console.error("[Perigeo]", error);
@@ -100,12 +93,21 @@ export const ourSessionOpen = (): boolean =>
 
 /** Atiende el final de la sesión cuando se cierra nuestro acceso. Devuelve cómo dejar de escuchar. */
 export function watchSessionEnd(): () => void {
+  // Tras una recarga, el final puede llegar antes de haber leído lo guardado.
+  const ready = Promise.all([
+    loadShortcutId().catch((error) => console.error("[Perigeo]", error)),
+    session.restore(),
+  ]);
+  const ended = async (appId: number) => {
+    await ready;
+    if (!isOurShortcut(appId)) return;
+    const host = session.take();
+    if (host) await flows.afterSession(host);
+  };
   const registration = SteamClient.GameSessions.RegisterForAppLifetimeNotifications(
     ({ unAppID, bRunning }) => {
-      const host = sessionHost;
-      if (bRunning || !host || !isOurShortcut(unAppID)) return;
-      sessionHost = null;
-      flows.afterSession(host).catch((error) => console.error("[Perigeo]", error));
+      if (bRunning) return;
+      ended(unAppID).catch((error) => console.error("[Perigeo]", error));
     },
   );
   return () => registration.unregister();

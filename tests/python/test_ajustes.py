@@ -19,7 +19,10 @@ class Ajustes(unittest.TestCase):
         self.assertEqual(config["power_on"]["method"], "wol")
         self.assertEqual(config["power_off"]["method"], "ssh")
         self.assertTrue(config["ask_off_after"])
-        self.assertEqual(ajustes.preferencias(), {"selected": "", "shortcut": None})
+        self.assertEqual(config["after_session"], {"command": []})
+        self.assertEqual(ajustes.preferencias(), {
+            "selected": "", "shortcut": None, "check_updates": True,
+            "update_checked_at": 0, "update_found": None})
         self.assertFalse(os.path.exists(self.ruta))
 
     def test_ida_y_vuelta(self):
@@ -52,8 +55,51 @@ class Ajustes(unittest.TestCase):
         os.makedirs(os.path.dirname(self.ruta))
         with open(self.ruta, "w") as f:
             json.dump({"hosts": [1], "selected": 3, "shortcut": "x"}, f)
-        self.assertEqual(settings.Ajustes(self.ruta).preferencias(),
-                         {"selected": "", "shortcut": None})
+        preferencias = settings.Ajustes(self.ruta).preferencias()
+        self.assertEqual((preferencias["selected"], preferencias["shortcut"]), ("", None))
+
+    def test_preferencias_de_actualizacion(self):
+        ajustes = settings.Ajustes(self.ruta)
+        hallada = {"version": "0.3.0", "url": "u", "artifact": None, "hash": None}
+        ajustes.fijar_preferencia("check_updates", False)
+        ajustes.fijar_preferencia("update_checked_at", 1000)
+        ajustes.fijar_preferencia("update_found", hallada)
+        guardado = settings.Ajustes(self.ruta).preferencias()
+        self.assertEqual((guardado["check_updates"], guardado["update_checked_at"]), (False, 1000))
+        self.assertEqual(guardado["update_found"], hallada)
+        for clave, valor in (("check_updates", 1), ("update_checked_at", -1),
+                             ("update_checked_at", True), ("update_checked_at", float("nan")),
+                             ("update_found", {"version": "0.3.0"}),
+                             ("update_found", {**hallada, "version": "x"}),
+                             ("update_found", {**hallada, "hash": 1})):
+            with self.assertRaises(ValueError, msg=(clave, valor)):
+                ajustes.fijar_preferencia(clave, valor)
+
+    def test_fichero_de_la_0_1_0(self):
+        equipo = {
+            "power_on": {"method": "orden", "mac": "", "broadcast": "192.0.2.255", "port": 9,
+                         "command": ["~/bin/encender"]},
+            "power_off": {"method": "ssh", "user": "jugador", "address": "192.0.2.10", "port": 22,
+                          "key": "~/.ssh/clave", "remote_command": "apagar", "command": []},
+            "ask_off_after": False,
+        }
+        os.makedirs(os.path.dirname(self.ruta))
+        with open(self.ruta, "w") as f:
+            json.dump({"version": 1, "selected": base.UUID, "shortcut": 123,
+                       "hosts": {base.UUID: equipo}}, f)
+        ajustes = settings.Ajustes(self.ruta)
+        self.assertEqual(ajustes.equipo(base.UUID), {**equipo, "after_session": {"command": []}})
+        self.assertEqual((ajustes.preferencias()["selected"], ajustes.preferencias()["shortcut"]),
+                         (base.UUID, 123))
+        self.assertTrue(ajustes.preferencias()["check_updates"])
+
+    def test_orden_al_terminar(self):
+        ajustes = settings.Ajustes(self.ruta)
+        ajustes.guardar_equipo(base.UUID, {"after_session": {"command": ["~/cerrar"]}})
+        self.assertEqual(settings.Ajustes(self.ruta).equipo(base.UUID)["after_session"],
+                         {"command": ["~/cerrar"]})
+        malo = settings.normalizar_equipo({"after_session": {"command": "rm -rf /"}})
+        self.assertEqual(malo["after_session"], {"command": []})
 
     def test_preferencia_desconocida(self):
         with self.assertRaises(ValueError):

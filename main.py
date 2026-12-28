@@ -65,6 +65,15 @@ class Plugin:
     async def cancel(self, uuid):
         self.controlador().cancelar(uuid)
 
+    async def run_after_session(self, uuid):
+        orden = self.ajustes().equipo(uuid)["after_session"]["command"]
+        if orden:
+            decky.logger.info("Orden al terminar")
+        return await self.controlador().al_terminar(orden)
+
+    async def is_busy(self):
+        return self.controlador().ocupado()
+
     async def get_launcher(self):
         return launcher.instalar(decky.DECKY_PLUGIN_RUNTIME_DIR)
 

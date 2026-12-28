@@ -1,7 +1,7 @@
 // Qué pasa al lanzar algo y al terminar de jugar. Sin Steam ni React: todo lo
 // de fuera entra por `Deps`, para poder probarlo.
 
-import type { App, Host, Operation, Status } from "./types";
+import type { App, Config, Host, Operation, Outcome, Status } from "./types";
 import { errorText, t } from "./i18n";
 
 export type Answer = "cancel" | "power" | "skip";
@@ -22,7 +22,11 @@ export interface Deps {
   cancel(uuid: string): Promise<void>;
   /** Debe resolver "cancel" si no se responde. */
   ask(question: Question): Promise<Answer>;
-  launch(host: Host, app: App | null, status: Status): Promise<void>;
+  /** `true` si ha abierto la sesión. */
+  launch(host: Host, app: App | null, status: Status): Promise<boolean>;
+  config(uuid: string): Promise<Config>;
+  /** La orden «al terminar»; si no hay ninguna, no hace nada. */
+  runAfterSession(uuid: string): Promise<Outcome>;
   notify(message: string): void;
   /** Hay un juego en marcha en la Deck: no se le pone nada delante. */
   busy(): boolean;
@@ -37,7 +41,23 @@ export class Flows {
   private pending: { uuid: string; cancelled: boolean } | null = null;
   private listeners = new Set<() => void>();
 
+  /** Sesiones abiertas desde que se cargó el plugin. */
+  private launched = 0;
+  /** Finales de sesión que aún se están atendiendo. */
+  private ending = 0;
+  /** La orden «al terminar» en curso: nada se abre ni se enciende mientras. */
+  private closing: Promise<void> = Promise.resolve();
+
   constructor(private deps: Deps) {}
+
+  /** Hay algo a medias. */
+  get active(): boolean {
+    return this.pending !== null || this.ending > 0;
+  }
+
+  private async launch(host: Host, app: App | null, status: Status): Promise<void> {
+    if (await this.deps.launch(host, app, status)) this.launched++;
+  }
 
   /** uuid del equipo por el que se está esperando para lanzar, si lo hay. */
   get waiting(): string | null {
@@ -72,7 +92,9 @@ export class Flows {
     const pending = { uuid: host.uuid, cancelled: false };
     this.setPending(pending);
     try {
+      await this.closing;
       let status = await this.deps.status(host.uuid);
+      if (pending.cancelled) return;
       let waited = false;
       if (!reachable(status)) {
         // Si ya está arrancando, el encendido se confirmó antes: solo se espera.
@@ -80,7 +102,7 @@ export class Flows {
           const answer = await this.deps.ask({ kind: "on", host, game: app?.name });
           if (pending.cancelled || answer === "cancel") return;
           if (answer === "skip") {
-            if (!app) await this.deps.launch(host, null, status);
+            if (!app) await this.launch(host, null, status);
             return;
           }
           const operation = await this.deps.powerOn(host.uuid);
@@ -103,7 +125,7 @@ export class Flows {
         this.deps.notify(t("toast_ready", { host: host.name }));
         return;
       }
-      await this.deps.launch(host, app, status);
+      await this.launch(host, app, status);
     } finally {
       if (this.pending === pending) this.setPending(null);
     }
@@ -125,6 +147,7 @@ export class Flows {
   /** Encender desde el menú: también pregunta, por si el toque es accidental. */
   async powerOn(host: Host): Promise<void> {
     if ((await this.deps.ask({ kind: "wake", host })) !== "power") return;
+    await this.closing;
     await this.run(host, () => this.deps.powerOn(host.uuid), "toast_on");
   }
 
@@ -141,8 +164,22 @@ export class Flows {
     await this.run(host, () => this.deps.powerOff(host.uuid), "toast_off");
   }
 
-  /** Al cerrarse Moonlight. */
+  /** Al cerrarse Moonlight: la pregunta, el apagado y después la orden «al terminar». */
   async afterSession(host: Host): Promise<void> {
+    const launched = this.launched;
+    this.ending++;
+    try {
+      try {
+        if ((await this.deps.config(host.uuid)).ask_off_after) await this.offerPowerOff(host);
+      } finally {
+        await this.finish(host, launched);
+      }
+    } finally {
+      this.ending--;
+    }
+  }
+
+  private async offerPowerOff(host: Host): Promise<void> {
     const status = await this.deps.status(host.uuid);
     if (!reachable(status)) return;
     const answer = await this.deps.ask({
@@ -153,6 +190,31 @@ export class Flows {
     });
     if (answer !== "power") return;
     await this.run(host, () => this.deps.powerOff(host.uuid), "toast_off");
+  }
+
+  private async finish(host: Host, launched: number): Promise<void> {
+    // Un apagado en marcha (por ejemplo, desde el menú) tiene que acabar antes.
+    for (;;) {
+      const operation = await this.deps.status(host.uuid).then(
+        (s) => s.operation,
+        () => null,
+      );
+      if (!operation || operation.done) break;
+      // Se está encendiendo otra vez: cerrar ahora la VPN lo estropearía.
+      if (operation.kind === "on") return;
+      await this.deps.sleep(POLL_MS);
+    }
+    if (this.pending || this.launched !== launched) return;
+    const run = async () => {
+      const outcome = await this.deps.runAfterSession(host.uuid);
+      if (!outcome.ok && outcome.code !== "cancelado") {
+        const reason = errorText(outcome.code, outcome.detail);
+        this.deps.notify(t("toast_after_error", { reason }));
+      }
+    };
+    const running = run();
+    this.closing = running.catch(() => {});
+    await running;
   }
 
   private async run(host: Host, start: () => Promise<Operation>, success: "toast_on" | "toast_off") {

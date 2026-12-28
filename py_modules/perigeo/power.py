@@ -14,7 +14,8 @@ APAGAR = "off"
 
 # Segundos. `tras_orden` es el margen para GameStream cuando la orden ya terminó
 # (se supone que deja el equipo en pie); con WoL hay que sumar el arranque.
-TIEMPOS = {"wol": 180, "tras_orden": 90, "reenvio_wol": 15, "apagado": 60, "sondeo": 2}
+TIEMPOS = {"wol": 180, "tras_orden": 90, "reenvio_wol": 15, "apagado": 60, "sondeo": 2,
+           "al_terminar": 60}
 
 
 class Fallo(Exception):
@@ -70,6 +71,7 @@ class Controlador:
         self.tiempos = {**TIEMPOS, **(tiempos or {})}
         self.operaciones = {}
         self.tareas = {}
+        self.finales = set()  # órdenes «al terminar» en marcha
 
     async def estado(self, equipo):
         info = await self.consultar(equipo)
@@ -103,7 +105,32 @@ class Controlador:
             tarea.cancel()
             operacion.update(done=True, ok=False, code="cancelado")
 
+    def ocupado(self):
+        return bool(self.finales) or any(not o["done"] for o in self.operaciones.values())
+
+    async def al_terminar(self, argv):
+        """La orden opcional tras la sesión, aparte de encender y apagar."""
+        if not argv:
+            return {"ok": True, "code": "", "detail": ""}
+        tarea = asyncio.ensure_future(
+            self.ejecutar(argv, self.home, espera=self.tiempos["al_terminar"]))
+        self.finales.add(tarea)
+        try:
+            resultado = await tarea
+        except asyncio.CancelledError:
+            return {"ok": False, "code": "cancelado", "detail": ""}
+        finally:
+            self.finales.discard(tarea)
+        if resultado["ok"]:
+            return {"ok": True, "code": "", "detail": ""}
+        codigo = "orden_tiempo" if resultado["timed_out"] else "orden_fallo"
+        return {"ok": False, "code": codigo, "detail": resultado["last"]}
+
     async def cerrar(self):
+        finales = list(self.finales)
+        for tarea in finales:
+            tarea.cancel()
+        await asyncio.gather(*finales, return_exceptions=True)
         for uuid in list(self.tareas):
             self.cancelar(uuid)
             await self.esperar(uuid)

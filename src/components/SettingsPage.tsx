@@ -36,6 +36,7 @@ function HostSettings({ host }: { host: Host }) {
   // Las órdenes se editan como texto y se trocean al guardar.
   const [onCommand, setOnCommand] = useState("");
   const [offCommand, setOffCommand] = useState("");
+  const [afterCommand, setAfterCommand] = useState("");
 
   useEffect(() => {
     api
@@ -44,6 +45,7 @@ function HostSettings({ host }: { host: Host }) {
         setConfig(loaded);
         setOnCommand(joinArgs(loaded.power_on.command));
         setOffCommand(joinArgs(loaded.power_off.command));
+        setAfterCommand(joinArgs(loaded.after_session.command));
       })
       .catch((error) => notify(errorText("interno", String(error))));
   }, [host.uuid]);
@@ -60,7 +62,8 @@ function HostSettings({ host }: { host: Host }) {
   const save = async () => {
     const onArgs = splitArgs(onCommand);
     const offArgs = splitArgs(offCommand);
-    if (!onArgs || !offArgs) {
+    const afterArgs = splitArgs(afterCommand);
+    if (!onArgs || !offArgs || !afterArgs) {
       notify(t("toast_bad_command"));
       return;
     }
@@ -69,6 +72,7 @@ function HostSettings({ host }: { host: Host }) {
         ...config,
         power_on: { ...on, command: onArgs },
         power_off: { ...off, command: offArgs },
+        after_session: { command: afterArgs },
       });
       notify(t("toast_saved"));
     } catch (error) {
@@ -76,8 +80,8 @@ function HostSettings({ host }: { host: Host }) {
     }
   };
 
-  const command = (value: string, onChange: (v: string) => void) => (
-    <Text label={t("set_command")} description={t("set_command_help")} value={value} onChange={onChange} />
+  const command = (value: string, onChange: (v: string) => void, help = t("set_command_help")) => (
+    <Text label={t("set_command")} description={help} value={value} onChange={onChange} />
   );
 
   return (
@@ -149,6 +153,10 @@ function HostSettings({ host }: { host: Host }) {
         ) : (
           command(offCommand, setOffCommand)
         )}
+      </DialogControlsSection>
+      <DialogControlsSection>
+        <DialogControlsSectionHeader>{t("set_after")}</DialogControlsSectionHeader>
+        {command(afterCommand, setAfterCommand, t("set_after_help"))}
         <ToggleField
           label={t("set_ask_after")}
           checked={config.ask_off_after}
@@ -157,6 +165,37 @@ function HostSettings({ host }: { host: Host }) {
         <ButtonItem layout="below" onClick={save}>
           {t("save")}
         </ButtonItem>
+      </DialogControlsSection>
+    </DialogBody>
+  );
+}
+
+/** Ajustes que no son de un equipo. */
+function GeneralSettings() {
+  const [check, setCheck] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    api
+      .getPrefs()
+      .then((prefs) => setCheck(prefs.check_updates))
+      .catch((error) => notify(errorText("interno", String(error))));
+  }, []);
+
+  if (check === null) return null;
+  return (
+    <DialogBody>
+      <DialogControlsSection>
+        <ToggleField
+          label={t("set_check_updates")}
+          description={t("set_check_updates_help")}
+          checked={check}
+          onChange={(value) => {
+            setCheck(value);
+            api
+              .setPref("check_updates", value)
+              .catch((error) => notify(errorText("interno", String(error))));
+          }}
+        />
       </DialogControlsSection>
     </DialogBody>
   );
@@ -175,19 +214,24 @@ export function SettingsPage() {
   if (hosts === null) return null;
   return (
     <div style={{ marginTop: "40px", height: "calc(100% - 40px)" }}>
-      {hosts.length === 0 ? (
-        <Field focusable>{t("no_hosts")}</Field>
-      ) : (
-        <SidebarNavigation
-          title="Perigeo"
-          showTitle
-          pages={hosts.map((host) => ({
-            title: host.name,
-            identifier: host.uuid,
-            content: <HostSettings host={host} />,
-          }))}
-        />
-      )}
+      <SidebarNavigation
+        title="Perigeo"
+        showTitle
+        pages={[
+          ...(hosts.length
+            ? hosts.map((host) => ({
+                title: host.name,
+                identifier: host.uuid,
+                content: <HostSettings host={host} />,
+              }))
+            : [{ title: t("host"), identifier: "none", content: <Field focusable>{t("no_hosts")}</Field> }]),
+          {
+            title: t("set_general"),
+            identifier: "general",
+            content: <GeneralSettings />,
+          },
+        ]}
+      />
     </div>
   );
 }

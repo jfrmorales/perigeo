@@ -57,6 +57,8 @@ class Plugin(unittest.TestCase):
                 self.assertTrue(os.access(await plugin.get_launcher(), os.X_OK))
                 await plugin.set_pref("selected", base.UUID)
                 self.assertEqual((await plugin.get_prefs())["selected"], base.UUID)
+                self.assertTrue((await plugin.run_after_session(base.UUID))["ok"])
+                self.assertFalse(await plugin.is_busy())
                 await plugin._unload()
 
             asyncio.run(guion())

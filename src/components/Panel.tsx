@@ -15,6 +15,7 @@ import { errorText, stateText, t } from "../lib/i18n";
 import { flows, notify } from "../lib/steam";
 import type { Host, Status } from "../lib/types";
 import { SETTINGS_ROUTE, SettingsPage } from "./SettingsPage";
+import { UpdateSection } from "./UpdateSection";
 
 export function registerSettingsRoute(): () => void {
   routerHook.addRoute(SETTINGS_ROUTE, SettingsPage, { exact: true });
@@ -76,16 +77,19 @@ export function Panel() {
   const host = hosts.find((h) => h.uuid === selected);
   if (!host) {
     return (
-      <PanelSection>
-        <PanelSectionRow>
-          <Field focusable>{t("no_hosts")}</Field>
-        </PanelSectionRow>
-        <PanelSectionRow>
-          <ButtonItem layout="below" onClick={openSettings}>
-            {t("settings")}
-          </ButtonItem>
-        </PanelSectionRow>
-      </PanelSection>
+      <>
+        <UpdateSection />
+        <PanelSection>
+          <PanelSectionRow>
+            <Field focusable>{t("no_hosts")}</Field>
+          </PanelSectionRow>
+          <PanelSectionRow>
+            <ButtonItem layout="below" onClick={openSettings}>
+              {t("settings")}
+            </ButtonItem>
+          </PanelSectionRow>
+        </PanelSection>
+      </>
     );
   }
 
@@ -101,6 +105,7 @@ export function Panel() {
 
   return (
     <>
+      <UpdateSection />
       <PanelSection>
         {hosts.length > 1 && (
           <PanelSectionRow>

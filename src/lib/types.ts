@@ -50,9 +50,30 @@ export interface Config {
     command: string[];
   };
   ask_off_after: boolean;
+  after_session: { command: string[] };
 }
 
-export interface Prefs {
+export interface Release {
+  version: string;
+  url: string;
+  /** `null` sin fichero o sin huella válida: entonces no hay botón de instalar. */
+  artifact: string | null;
+  hash: string | null;
+}
+
+export interface UpdatePrefs {
+  check_updates: boolean;
+  update_checked_at: number;
+  update_found: Release | null;
+}
+
+export interface Prefs extends UpdatePrefs {
   selected: string;
   shortcut: number | null;
+}
+
+export interface Outcome {
+  ok: boolean;
+  code: string;
+  detail: string;
 }

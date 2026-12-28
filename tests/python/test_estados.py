@@ -172,5 +172,41 @@ class Operaciones(unittest.TestCase):
         self.assertEqual((estado["state"], estado["operation"]["code"]), ("off", "cancelado"))
 
 
+class AlTerminar(unittest.TestCase):
+    def correr(self, argv, espera=60):
+        async def guion():
+            c = power.Controlador(base.RAIZ, tiempos={"al_terminar": espera})
+            return await c.al_terminar(argv), c.ocupado()
+
+        return asyncio.run(guion())
+
+    def test_vacia(self):
+        self.assertEqual(self.correr([]), ({"ok": True, "code": "", "detail": ""}, False))
+
+    def test_bien(self):
+        resultado, ocupado = self.correr(["true"])
+        self.assertTrue(resultado["ok"])
+        self.assertFalse(ocupado)
+
+    def test_falla(self):
+        resultado, _ = self.correr(["sh", "-c", "echo sin red; exit 3"])
+        self.assertEqual(resultado, {"ok": False, "code": "orden_fallo", "detail": "sin red"})
+
+    def test_tarda(self):
+        resultado, _ = self.correr(["sleep", "5"], espera=0.1)
+        self.assertEqual(resultado["code"], "orden_tiempo")
+
+    def test_cerrar_la_mata(self):
+        async def guion():
+            c = power.Controlador(base.RAIZ)
+            tarea = asyncio.ensure_future(c.al_terminar(["sleep", "30"]))
+            await asyncio.sleep(0.1)
+            self.assertTrue(c.ocupado())
+            await asyncio.wait_for(c.cerrar(), 5)
+            return await tarea
+
+        self.assertEqual(asyncio.run(guion())["code"], "cancelado")
+
+
 if __name__ == "__main__":
     unittest.main()

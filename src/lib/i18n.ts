@@ -69,6 +69,16 @@ const es = {
   set_remote: "Orden remota",
   set_ask_after: "Preguntar si apagar al terminar de jugar",
   save: "Guardar",
+  set_after: "Al terminar",
+  set_after_help: "Se ejecuta al cerrar Moonlight, después de apagar. Vacía: nada. Sin shell.",
+  set_general: "General",
+  set_check_updates: "Avisar de versiones nuevas",
+  set_check_updates_help: "Consulta GitHub como mucho una vez al día, al abrir el panel.",
+  update_available: "Perigeo {version} disponible",
+  update_button: "Actualizar",
+  update_notes: "Ver novedades",
+  toast_update_manual: "No se puede actualizar desde aquí. Descárgala en {url}",
+  toast_after_error: "Ha fallado la orden al terminar. {reason}",
 };
 
 export type Key = keyof typeof es;
@@ -142,6 +152,16 @@ const en: Record<Key, string> = {
   set_remote: "Remote command",
   set_ask_after: "Ask to power off after playing",
   save: "Save",
+  set_after: "When you finish",
+  set_after_help: "Runs when Moonlight closes, after powering off. Empty: nothing. No shell.",
+  set_general: "General",
+  set_check_updates: "Announce new versions",
+  set_check_updates_help: "Asks GitHub at most once a day, when the panel is opened.",
+  update_available: "Perigeo {version} is available",
+  update_button: "Update",
+  update_notes: "What's new",
+  toast_update_manual: "Cannot update from here. Download it at {url}",
+  toast_after_error: "The command run when you finish failed. {reason}",
 };
 
 export const tables = { es, en };

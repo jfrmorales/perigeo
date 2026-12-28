@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 
 from . import wol
 
@@ -29,7 +30,41 @@ def equipo_por_defecto():
             "command": [],
         },
         "ask_off_after": True,
+        "after_session": {"command": []},
     }
+
+
+# Globales, no por equipo. `selected` y `shortcut` ya venían en la 0.1.0.
+PREFERENCIAS = ("selected", "shortcut", "check_updates", "update_checked_at", "update_found")
+
+
+def _es_entero(valor):
+    return isinstance(valor, int) and not isinstance(valor, bool)
+
+
+def _es_version(valor):
+    """La versión encontrada que la interfaz guarda para seguir avisando."""
+    if not isinstance(valor, dict) or set(valor) != {"version", "url", "artifact", "hash"}:
+        return False
+    if not isinstance(valor["version"], str) or not isinstance(valor["url"], str):
+        return False
+    if not re.fullmatch(r"\d+\.\d+\.\d+", valor["version"]):
+        return False
+    return all(valor[c] is None or isinstance(valor[c], str) for c in ("artifact", "hash"))
+
+
+def _valida(clave, valor):
+    if clave == "selected":
+        return isinstance(valor, str)
+    if clave == "shortcut":
+        return valor is None or _es_entero(valor)
+    if clave == "check_updates":
+        return isinstance(valor, bool)
+    if clave == "update_checked_at":
+        return (_es_entero(valor) or isinstance(valor, float)) and 0 <= valor < float("inf")
+    if clave == "update_found":
+        return valor is None or _es_version(valor)
+    return False
 
 
 def _texto(valor, defecto):
@@ -70,13 +105,24 @@ def normalizar_equipo(crudo):
                 destino[clave] = _texto(origen[clave], defecto)
     if isinstance(crudo.get("ask_off_after"), bool):
         resultado["ask_off_after"] = crudo["ask_off_after"]
+    final = crudo.get("after_session")
+    if isinstance(final, dict):
+        resultado["after_session"]["command"] = _orden(final.get("command"))
     return resultado
 
 
 class Ajustes:
     def __init__(self, ruta):
         self.ruta = ruta
-        self.datos = {"version": 1, "selected": "", "shortcut": None, "hosts": {}}
+        self.datos = {
+            "version": 1,
+            "selected": "",
+            "shortcut": None,
+            "check_updates": True,
+            "update_checked_at": 0,
+            "update_found": None,
+            "hosts": {},
+        }
         self._cargar()
 
     def _cargar(self):
@@ -94,10 +140,9 @@ class Ajustes:
             except OSError:
                 pass
             return
-        self.datos["selected"] = _texto(crudo.get("selected"), "")
-        acceso = crudo.get("shortcut")
-        es_numero = isinstance(acceso, int) and not isinstance(acceso, bool)
-        self.datos["shortcut"] = acceso if es_numero else None
+        for clave in PREFERENCIAS:
+            if clave in crudo and _valida(clave, crudo[clave]):
+                self.datos[clave] = crudo[clave]
         equipos = crudo.get("hosts")
         if isinstance(equipos, dict):
             self.datos["hosts"] = {u: normalizar_equipo(e) for u, e in equipos.items()}
@@ -117,13 +162,10 @@ class Ajustes:
         self.guardar()
 
     def preferencias(self):
-        return {"selected": self.datos["selected"], "shortcut": self.datos["shortcut"]}
+        return {clave: self.datos[clave] for clave in PREFERENCIAS}
 
     def fijar_preferencia(self, clave, valor):
-        if clave == "selected" and isinstance(valor, str):
-            self.datos[clave] = valor
-        elif clave == "shortcut" and (valor is None or isinstance(valor, int)):
-            self.datos[clave] = valor
-        else:
+        if not _valida(clave, valor):
             raise ValueError("preferencia desconocida")
+        self.datos[clave] = valor
         self.guardar()

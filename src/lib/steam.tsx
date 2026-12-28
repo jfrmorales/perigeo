@@ -66,26 +66,32 @@ export const flows = new Flows({
     try {
       const title = app ? `${app.name} (Moonlight)` : "Moonlight";
       Navigation.CloseSideMenus();
-      if (await launchShortcut(title, target)) sessionHost = host;
-      else notify(t("toast_session"));
+      if (await launchShortcut(title, target)) {
+        sessionHost = host;
+        return true;
+      }
+      notify(t("toast_session"));
     } catch (error) {
       console.error("[Perigeo]", error);
       notify(t("toast_launch_error"));
     }
+    return false;
   },
+  config: (uuid) => api.getConfig(uuid),
+  runAfterSession: (uuid) => api.runAfterSession(uuid),
 });
 
-/** Pregunta si apagar cuando se cierra nuestro acceso. Devuelve cómo dejar de escuchar. */
+export const ourSessionOpen = (): boolean =>
+  Router.RunningApps.some((app) => isOurShortcut(Number(app.appid)));
+
+/** Atiende el final de la sesión cuando se cierra nuestro acceso. Devuelve cómo dejar de escuchar. */
 export function watchSessionEnd(): () => void {
   const registration = SteamClient.GameSessions.RegisterForAppLifetimeNotifications(
     ({ unAppID, bRunning }) => {
       const host = sessionHost;
       if (bRunning || !host || !isOurShortcut(unAppID)) return;
       sessionHost = null;
-      api
-        .getConfig(host.uuid)
-        .then((config) => (config.ask_off_after ? flows.afterSession(host) : undefined))
-        .catch((error) => console.error("[Perigeo]", error));
+      flows.afterSession(host).catch((error) => console.error("[Perigeo]", error));
     },
   );
   return () => registration.unregister();

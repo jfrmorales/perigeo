@@ -1,0 +1,11 @@
+{
+  "name": "Perigeo",
+  "author": "Jose Morales",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": ["moonlight", "gamestream", "wake-on-lan"],
+    "description": "Enciende y apaga tu PC de juego desde la Steam Deck y juega con Moonlight.",
+    "image": ""
+  }
+}

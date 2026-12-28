@@ -1,10 +1,18 @@
-// Una órbita con su satélite en el punto más cercano. Dibujo propio.
+// El símbolo de encendido: el anillo es la órbita y la Luna está sobre ella. Dibujo
+// propio; la versión en color es assets/logo.svg (mismas medidas).
 export function Icon() {
   return (
-    <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="2">
-      <ellipse cx="12" cy="12" rx="10" ry="6" transform="rotate(-35 12 12)" />
-      <circle cx="9.5" cy="12" r="3" fill="currentColor" stroke="none" />
-      <circle cx="19" cy="5.5" r="2" fill="currentColor" stroke="none" />
+    <svg
+      viewBox="0 0 24 24"
+      width="1em"
+      height="1em"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+    >
+      <path d="M17.14 6.87A8 8 0 0 1 19.79 14.8M13.8 20.79A8 8 0 0 1 6.86 6.87M12 3V11" />
+      <circle cx="17.66" cy="18.66" r="2.7" fill="currentColor" stroke="none" />
     </svg>
   );
 }

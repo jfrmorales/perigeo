@@ -12,7 +12,8 @@ Todo en contenedor: solo hace falta `podman` o `docker`.
 - Commits en español con [Conventional Commits](https://www.conventionalcommits.org/es/).
 - Lo nuevo lleva prueba. La lógica de la interfaz va en `src/lib`, sin Steam ni React.
 - El backend usa solo la biblioteca estándar y los módulos permitidos en `tests/python/test_plugin.py`.
-- Textos nuevos: en los dos idiomas (`src/lib/i18n.ts`).
+- Textos nuevos: en los dos idiomas (`src/lib/i18n.ts`). Igual con el README y la guía de configuración.
+- El icono se dibuja en `assets/logo.svg` y `src/components/Icon.tsx`; al cambiarlo, regenera `assets/logo.png`.
 - Versiones fijadas (`package.json`, `Containerfile`, `scripts/contenedor.sh`, CI).
 - Repositorio público: nada de IP, MAC, nombres de equipo, usuarios ni rutas reales. Ejemplos con `192.0.2.x` y
   `pc-juegos`.

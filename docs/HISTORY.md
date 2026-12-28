@@ -23,6 +23,5 @@ Pendiente:
 
 - Probar los botones del mando y el foco del diálogo, la pantalla de ajustes, Wake-on-LAN propio, la VPN y otra Deck.
 - Revisar lo que siga marcado en [HALLAZGOS.md](HALLAZGOS.md).
-- Capturas para los README.
 - Orden opcional «al terminar la sesión» (por ejemplo, para cerrar una VPN cuando se deja el PC encendido).
 - Menú «Jugar desde» de la ficha de cada juego (fuera de la v1).

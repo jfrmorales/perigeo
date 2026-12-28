@@ -1,5 +1,7 @@
 # Configuración
 
+***Español** · [English](CONFIGURATION.en.md)*
+
 Todos los datos son de ejemplo: un PC llamado `pc-juegos` en `192.0.2.10`.
 
 Los ajustes se guardan en `~/homebrew/settings/Perigeo/settings.json`. No contienen secretos: la clave SSH se

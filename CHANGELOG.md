@@ -1,6 +1,6 @@
 # Cambios
 
-## 0.3.0 — sin publicar
+## 0.3.0 — 28/12/2026
 
 - VPN integrada por equipo: WireGuard y demás de NetworkManager, o Tailscale. Solo cierra la que abrió.
 - Encendido a través de otro equipo por SSH, con guion de ejemplo.

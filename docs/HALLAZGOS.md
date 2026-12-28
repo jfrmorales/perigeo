@@ -26,7 +26,7 @@ Lo marcado **(sin comprobar)** viene de leer código o tipos, no de una Deck. Co
 - **Trampa de polkit** (comprobado el 28/12/2026, SteamOS 3.9.5, NetworkManager 1.58): el plugin corre en
   `plugin_loader.service`, fuera de la sesión, y `nmcli connection up` falla con «Not authorized to control
   networking» (código 4). Con `systemd-run --user --wait --pipe --quiet --collect nmcli …` sí puede, sin contraseña.
-  Probado desde SSH con una conexión ficticia; **(sin comprobar)** desde el plugin.
+  Comprobado desde el plugin, con WireGuard.
 - Leer (`nmcli -t … connection show`) no necesita permiso. `-t` escapa `:` y `\` con `\`. Se fuerza `LC_ALL=C`
   para que no traduzca `yes`.
 - **(sin comprobar)** Tailscale entero: rutas del binario, `status --json` (`BackendState`), `up --timeout`, el

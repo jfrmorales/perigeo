@@ -1,8 +1,21 @@
 # Historia
 
-## 0.3.0 (diciembre de 2026, sin publicar)
+## 0.3.0 (diciembre de 2026)
 
-Según [PLAN-0.3.0.md](PLAN-0.3.0.md). Sin probar en una Deck.
+Según [PLAN-0.3.0.md](PLAN-0.3.0.md).
+
+Probado el 28/12/2026 en la misma Deck, con Moonshine y WireGuard:
+
+- En casa: se niega a abrir la VPN, apaga por SSH y enciende a través de otro equipo (listo en 44 s).
+- Abre y cierra una conexión de NetworkManager desde el plugin, y no cierra la que se abrió a mano.
+- Fuera de casa, con los datos de un móvil: conectar, encender, jugar 5 minutos, apagar desde el panel con la sesión
+  abierta y cierre de la VPN. Latencia media de 63 ms.
+- **Al probar**: un móvil puede compartir el wifi de casa en vez de sus datos. Entonces la Deck sigue llegando a casa
+  y no sale «Fuera de casa». Hay que apagar el wifi del móvil.
+
+Sin probar: Tailscale, la pregunta al salir con la VPN abierta, el cierre al cancelar un lanzamiento y el guion de
+ejemplo con otra distribución.
+
 
 Decisiones al desarrollar:
 

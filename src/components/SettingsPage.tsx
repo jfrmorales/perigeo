@@ -1,0 +1,193 @@
+// Ajustes a pantalla completa, con una página por equipo.
+
+import {
+  ButtonItem,
+  DialogBody,
+  DialogControlsSection,
+  DialogControlsSectionHeader,
+  DropdownItem,
+  Field,
+  SidebarNavigation,
+  TextField,
+  ToggleField,
+} from "@decky/ui";
+import { useEffect, useState } from "react";
+import * as api from "../lib/api";
+import { joinArgs, splitArgs } from "../lib/args";
+import { errorText, t } from "../lib/i18n";
+import { notify } from "../lib/steam";
+import type { Config, Host } from "../lib/types";
+
+export const SETTINGS_ROUTE = "/perigeo/settings";
+
+function Text(props: { label: string; description?: string; value: string; onChange(v: string): void }) {
+  return (
+    <TextField
+      label={props.label}
+      description={props.description}
+      value={props.value}
+      onChange={(event) => props.onChange(event.target.value)}
+    />
+  );
+}
+
+function HostSettings({ host }: { host: Host }) {
+  const [config, setConfig] = useState<Config | null>(null);
+  // Las órdenes se editan como texto y se trocean al guardar.
+  const [onCommand, setOnCommand] = useState("");
+  const [offCommand, setOffCommand] = useState("");
+
+  useEffect(() => {
+    api
+      .getConfig(host.uuid)
+      .then((loaded) => {
+        setConfig(loaded);
+        setOnCommand(joinArgs(loaded.power_on.command));
+        setOffCommand(joinArgs(loaded.power_off.command));
+      })
+      .catch((error) => notify(errorText("interno", String(error))));
+  }, [host.uuid]);
+
+  if (!config) return null;
+  const on = config.power_on;
+  const off = config.power_off;
+  const setOn = (change: Partial<Config["power_on"]>) =>
+    setConfig({ ...config, power_on: { ...on, ...change } });
+  const setOff = (change: Partial<Config["power_off"]>) =>
+    setConfig({ ...config, power_off: { ...off, ...change } });
+  const port = (value: string) => Number(value.replace(/\D/g, "")) || 0;
+
+  const save = async () => {
+    const onArgs = splitArgs(onCommand);
+    const offArgs = splitArgs(offCommand);
+    if (!onArgs || !offArgs) {
+      notify(t("toast_bad_command"));
+      return;
+    }
+    try {
+      await api.setConfig(host.uuid, {
+        ...config,
+        power_on: { ...on, command: onArgs },
+        power_off: { ...off, command: offArgs },
+      });
+      notify(t("toast_saved"));
+    } catch (error) {
+      notify(errorText("interno", String(error)));
+    }
+  };
+
+  const command = (value: string, onChange: (v: string) => void) => (
+    <Text label={t("set_command")} description={t("set_command_help")} value={value} onChange={onChange} />
+  );
+
+  return (
+    <DialogBody>
+      <DialogControlsSection>
+        <DialogControlsSectionHeader>{t("set_on")}</DialogControlsSectionHeader>
+        <DropdownItem
+          label={t("set_method")}
+          rgOptions={[
+            { data: "wol", label: t("set_wol") },
+            { data: "orden", label: t("set_command") },
+          ]}
+          selectedOption={on.method}
+          onChange={(option) => setOn({ method: option.data })}
+        />
+        {on.method === "wol" ? (
+          <>
+            <Text
+              label={t("set_mac", { mac: host.mac || "—" })}
+              value={on.mac}
+              onChange={(mac) => setOn({ mac })}
+            />
+            <Text
+              label={t("set_broadcast")}
+              value={on.broadcast}
+              onChange={(broadcast) => setOn({ broadcast })}
+            />
+            <Text
+              label={t("set_wol_port")}
+              value={String(on.port || "")}
+              onChange={(value) => setOn({ port: port(value) })}
+            />
+          </>
+        ) : (
+          command(onCommand, setOnCommand)
+        )}
+      </DialogControlsSection>
+      <DialogControlsSection>
+        <DialogControlsSectionHeader>{t("set_off")}</DialogControlsSectionHeader>
+        <DropdownItem
+          label={t("set_method")}
+          rgOptions={[
+            { data: "ssh", label: t("set_ssh") },
+            { data: "orden", label: t("set_command") },
+          ]}
+          selectedOption={off.method}
+          onChange={(option) => setOff({ method: option.data })}
+        />
+        {off.method === "ssh" ? (
+          <>
+            <Text label={t("set_user")} value={off.user} onChange={(user) => setOff({ user })} />
+            <Text
+              label={t("set_address")}
+              value={off.address}
+              onChange={(address) => setOff({ address })}
+            />
+            <Text
+              label={t("set_ssh_port")}
+              value={String(off.port || "")}
+              onChange={(value) => setOff({ port: port(value) })}
+            />
+            <Text label={t("set_key")} value={off.key} onChange={(key) => setOff({ key })} />
+            <Text
+              label={t("set_remote")}
+              value={off.remote_command}
+              onChange={(remote_command) => setOff({ remote_command })}
+            />
+          </>
+        ) : (
+          command(offCommand, setOffCommand)
+        )}
+        <ToggleField
+          label={t("set_ask_after")}
+          checked={config.ask_off_after}
+          onChange={(ask_off_after) => setConfig({ ...config, ask_off_after })}
+        />
+        <ButtonItem layout="below" onClick={save}>
+          {t("save")}
+        </ButtonItem>
+      </DialogControlsSection>
+    </DialogBody>
+  );
+}
+
+export function SettingsPage() {
+  const [hosts, setHosts] = useState<Host[] | null>(null);
+
+  useEffect(() => {
+    api
+      .getHosts()
+      .then(setHosts)
+      .catch((error) => notify(errorText("interno", String(error))));
+  }, []);
+
+  if (hosts === null) return null;
+  return (
+    <div style={{ marginTop: "40px", height: "calc(100% - 40px)" }}>
+      {hosts.length === 0 ? (
+        <Field focusable>{t("no_hosts")}</Field>
+      ) : (
+        <SidebarNavigation
+          title="Perigeo"
+          showTitle
+          pages={hosts.map((host) => ({
+            title: host.name,
+            identifier: host.uuid,
+            content: <HostSettings host={host} />,
+          }))}
+        />
+      )}
+    </div>
+  );
+}

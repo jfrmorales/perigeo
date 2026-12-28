@@ -1,0 +1,13 @@
+import { callable } from "@decky/api";
+import type { Config, Host, Operation, Prefs, Status } from "./types";
+
+export const getHosts = callable<[], Host[]>("get_hosts");
+export const getPrefs = callable<[], Prefs>("get_prefs");
+export const setPref = callable<[key: keyof Prefs, value: string | number], void>("set_pref");
+export const getConfig = callable<[uuid: string], Config>("get_config");
+export const setConfig = callable<[uuid: string, config: Config], void>("set_config");
+export const getStatus = callable<[uuid: string], Status>("get_status");
+export const powerOn = callable<[uuid: string], Operation>("power_on");
+export const powerOff = callable<[uuid: string], Operation>("power_off");
+export const cancelOperation = callable<[uuid: string], void>("cancel");
+export const getLauncher = callable<[], string>("get_launcher");

@@ -10,7 +10,7 @@ Apollo, Moonshine…) y no hay que instalar nada en el PC.
 
 El perigeo es el punto de la órbita en el que la Luna está más cerca de la Tierra. Aquí, el PC es lo que se acerca.
 
-> **Estado: 0.3.0, probada en una sola Steam Deck** (OLED, SteamOS 3.9.5) con Moonshine y WireGuard, también fuera
+> **Estado: 0.3.1. La 0.3.0 está probada en una sola Steam Deck** (OLED, SteamOS 3.9.5) con Moonshine y WireGuard, también fuera
 > de casa. Falta comprobar **Tailscale**, otros servidores, varios equipos a la vez y el Wake-on-LAN directo (ver
 > [docs/HISTORY.md](docs/HISTORY.md)).
 
@@ -74,7 +74,7 @@ el [aviso de versiones](#actualizar), que se puede desactivar. Más en
 
 ## Instalación
 
-1. En la Deck, en modo escritorio, descarga `perigeo-0.3.0.zip` de la
+1. En la Deck, en modo escritorio, descarga `perigeo-0.3.1.zip` de la
    [última versión](https://github.com/jfrmorales/perigeo/releases/latest).
 2. Vuelve al modo juego.
 3. En Decky: Ajustes → General → activa el modo desarrollador → Desarrollador → *Instalar plugin desde ZIP*.

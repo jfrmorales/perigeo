@@ -1,6 +1,6 @@
 # Cambios
 
-## Sin publicar
+## 0.3.1 — sin publicar
 
 - Si el plugin o la interfaz de Steam se recargan a mitad de partida, al salir se sigue preguntando si apagar, se
   ejecuta la orden «al terminar» y se cierra la VPN.

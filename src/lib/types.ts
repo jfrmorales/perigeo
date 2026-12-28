@@ -24,7 +24,7 @@ export interface Operation {
   detail: string;
 }
 
-export type State = "off" | "booting" | "ready" | "playing" | "powering_off";
+export type State = "away" | "off" | "booting" | "ready" | "playing" | "powering_off";
 
 export interface Status {
   state: State;
@@ -32,17 +32,46 @@ export interface Status {
   host: string | null;
   port: number | null;
   operation: Operation | null;
+  /** `null` si el equipo no tiene VPN. */
+  vpn?: VpnView | null;
+}
+
+export interface VpnView {
+  /** `null` si no se ha podido saber; el motivo va en `error`. */
+  active: boolean | null;
+  /** La abrió Perigeo. */
+  ours: boolean;
+  /** `null` sin dirección de casa. */
+  at_home: boolean | null;
+  error: string;
+}
+
+export interface VpnConnections {
+  code: string;
+  connections: { uuid: string; name: string }[];
+}
+
+export interface VpnReport {
+  error: string;
+  active: boolean | null;
+  permission: boolean | null;
+  at_home: boolean | null;
 }
 
 export interface Config {
   /** Vacío: el de Moonlight. */
   name: string;
   power_on: {
-    method: "wol" | "orden";
+    method: "wol" | "orden" | "relay";
     mac: string;
     broadcast: string;
     port: number;
     command: string[];
+    user: string;
+    address: string;
+    ssh_port: number;
+    key: string;
+    remote_command: string;
   };
   power_off: {
     method: "ssh" | "orden";
@@ -55,6 +84,7 @@ export interface Config {
   };
   ask_off_after: boolean;
   after_session: { command: string[] };
+  vpn: { kind: "" | "nm" | "tailscale"; connection: string; home: string };
 }
 
 export interface Release {

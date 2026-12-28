@@ -3,7 +3,7 @@
 import os
 
 import decky
-from perigeo import launcher, moonlight, power
+from perigeo import launcher, moonlight, power, settings, vpn
 from perigeo.settings import Ajustes
 
 
@@ -20,7 +20,9 @@ class Plugin:
 
     def controlador(self):
         if self._controlador is None:
-            self._controlador = power.Controlador(decky.DECKY_USER_HOME)
+            marcas = os.path.join(decky.DECKY_PLUGIN_RUNTIME_DIR, "vpn.json")
+            red = vpn.Vpn(decky.DECKY_USER_HOME, marcas)
+            self._controlador = power.Controlador(decky.DECKY_USER_HOME, vpn=red)
         return self._controlador
 
     def _equipo(self, uuid):
@@ -47,11 +49,16 @@ class Plugin:
         return self.ajustes().equipo(uuid)
 
     async def set_config(self, uuid, config):
+        """Devuelve "" o el código de lo que no vale (entonces no se guarda nada)."""
         self._equipo(uuid)
+        casa = str(config.get("vpn", {}).get("home", "")).strip()
+        if casa and not vpn.direccion_de_casa(casa):
+            return "casa_mala"
         self.ajustes().guardar_equipo(uuid, config)
+        return ""
 
     async def get_status(self, uuid):
-        return await self.controlador().estado(self._equipo(uuid))
+        return await self.controlador().estado(self._equipo(uuid), self.ajustes().equipo(uuid))
 
     async def power_on(self, uuid):
         return self._iniciar(power.ENCENDER, uuid)
@@ -75,6 +82,23 @@ class Plugin:
         if orden:
             decky.logger.info("Orden al terminar")
         return await self.controlador().al_terminar(orden)
+
+    async def vpn_list(self):
+        try:
+            return {"code": "", "connections": await self.controlador().vpn.listar()}
+        except vpn.Fallo as fallo:
+            return {"code": fallo.code, "connections": []}
+
+    async def vpn_test(self, config):
+        return await self.controlador().probar_vpn(settings.normalizar_equipo(config))
+
+    async def vpn_open(self, uuid):
+        decky.logger.info("Abrir VPN")
+        return await self.controlador().abrir_vpn(self.ajustes().equipo(uuid))
+
+    async def vpn_close(self, uuid):
+        """Solo cierra lo que abrió Perigeo. `_unload` no cierra nada."""
+        return await self.controlador().cerrar_vpn(self.ajustes().equipo(uuid))
 
     async def is_busy(self):
         return self.controlador().ocupado()

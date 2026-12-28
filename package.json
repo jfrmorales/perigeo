@@ -1,6 +1,6 @@
 {
   "name": "perigeo",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Enciende y apaga tu PC de juego desde la Steam Deck y juega con Moonlight.",
   "type": "module",
   "private": true,

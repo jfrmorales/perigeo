@@ -28,7 +28,19 @@ const status = (state: State, operation: Operation | null = null): Status => ({
 });
 
 const config = (ask = true): Config => ({
-  power_on: { method: "wol", mac: "", broadcast: "", port: 9, command: [] },
+  power_on: {
+    method: "wol",
+    mac: "",
+    broadcast: "",
+    port: 9,
+    command: [],
+    user: "",
+    address: "",
+    ssh_port: 22,
+    key: "",
+    remote_command: "",
+  },
+  vpn: { kind: "nm", connection: "", home: "" },
   power_off: { method: "ssh", user: "", address: "", port: 22, key: "", remote_command: "", command: [] },
   ask_off_after: ask,
   after_session: { command: ["cerrar-vpn"] },
@@ -38,6 +50,8 @@ const config = (ask = true): Config => ({
 function setup(states: Status[], answer: Answer = "cancel", change: Partial<Deps> = {}) {
   const log: string[] = [];
   const questions: Question[] = [];
+  const vpn = { open: false };
+  const ok = { ok: true, code: "", detail: "" };
   const flows = new Flows({
     status: async () => (states.length > 1 ? states.shift()! : states[0]),
     powerOn: async () => (log.push("on"), op()),
@@ -47,12 +61,19 @@ function setup(states: Status[], answer: Answer = "cancel", change: Partial<Deps
     launch: async (_h, a) => (log.push(`launch:${a?.name ?? "-"}`), true),
     config: async () => config(),
     runAfterSession: async () => (log.push("after"), { ok: true, code: "", detail: "" }),
+    vpnOpen: async () => (log.push("vpn:open"), (vpn.open = true), ok),
+    vpnClose: async () => {
+      if (vpn.open) log.push("vpn:close");
+      vpn.open = false;
+      return ok;
+    },
+    sessionOpen: () => false,
     notify: (m) => void log.push(`notify:${m}`),
     busy: () => false,
     sleep: async () => {},
     ...change,
   });
-  return { flows, log, questions };
+  return { flows, log, questions, vpn };
 }
 
 const booted = () => [status("off"), status("booting", op()), status("ready", op())];
@@ -235,5 +256,137 @@ describe("orden al terminar", () => {
     });
     await s.flows.afterSession(host);
     expect(s.log).toEqual(["notify:The command run when you finish failed. The command failed: sin VPN"]);
+  });
+});
+
+describe("VPN", () => {
+  const away = () => status("away");
+  const done = op({ kind: "off", done: true, ok: true });
+
+  it("sin confirmar no se conecta", async () => {
+    const s = setup([away()]);
+    await s.flows.play(host, app);
+    await s.flows.connectVpn(host);
+    expect(s.questions.map((q) => q.kind)).toEqual(["vpn", "vpn"]);
+    expect(s.log).toEqual([]);
+  });
+  it("Moonlight sin VPN no conecta", async () => {
+    const s = setup([away()], "skip");
+    await s.flows.play(host, null);
+    expect(s.log).toEqual(["launch:-"]);
+  });
+  it("conecta, enciende y lanza", async () => {
+    const off = Array.from({ length: 8 }, () => status("off"));
+    const s = setup([away(), ...off, status("ready", op())], "power");
+    await s.flows.play(host, app);
+    expect(s.questions.map((q) => q.kind)).toEqual(["vpn", "on"]);
+    expect(s.log).toEqual(["vpn:open", "on", "launch:Juego"]);
+  });
+  it("si el PC ya responde no pregunta por el encendido", async () => {
+    const s = setup([away(), status("off"), status("ready")], "power");
+    await s.flows.play(host, app);
+    expect(s.log).toEqual(["vpn:open", "launch:Juego"]);
+  });
+  it("cancelar el encendido cierra la VPN", async () => {
+    const s = setup([away(), status("off")], "power", {
+      ask: async (q) => (q.kind === "vpn" ? "power" : "cancel"),
+    });
+    await s.flows.play(host, app);
+    expect(s.log).toEqual(["vpn:open", "vpn:close"]);
+  });
+  it("cancelar mientras se espera al PC cierra la VPN", async () => {
+    const ref: { flows?: Flows } = {};
+    const s = setup([away(), status("off")], "power", {
+      sleep: async () => ref.flows!.cancelLaunch(),
+    });
+    ref.flows = s.flows;
+    await s.flows.play(host, app);
+    expect(s.log).toEqual(["vpn:open", "cancel", "vpn:close"]);
+  });
+  it("cancelar mientras se conecta la cierra", async () => {
+    const s = setup([away()], "power", {
+      vpnOpen: async () => {
+        s.log.push("vpn:open");
+        s.vpn.open = true;
+        await s.flows.cancelLaunch();
+        return { ok: true, code: "", detail: "" };
+      },
+    });
+    await s.flows.play(host, app);
+    expect(s.log).toEqual(["vpn:open", "cancel", "vpn:close"]);
+  });
+  it("si el encendido falla la cierra", async () => {
+    const failed = status("off", op({ done: true, code: "no_responde" }));
+    const s = setup([away(), status("booting", op()), failed], "power");
+    await s.flows.play(host, app);
+    expect(s.log).toEqual(["vpn:open", "notify:The PC is not responding", "vpn:close"]);
+  });
+  it("si no se puede conectar avisa y no sigue", async () => {
+    const s = setup([away()], "power", {
+      vpnOpen: async () => ({ ok: false, code: "vpn_sin_permiso", detail: "" }),
+    });
+    await s.flows.play(host, app);
+    expect(s.log).toEqual(["notify:Not allowed to control the VPN"]);
+  });
+  it("con otro juego delante se queda abierta", async () => {
+    const s = setup([away(), status("ready")], "power", { busy: () => true });
+    await s.flows.play(host, app);
+    expect(s.log).toEqual(["vpn:open", "notify:pc-juegos is ready"]);
+  });
+  it("conectada a mano se queda abierta", async () => {
+    const s = setup([away()], "power");
+    await s.flows.connectVpn(host);
+    expect(s.log).toEqual(["vpn:open", "notify:VPN connected"]);
+    expect(s.flows.active).toBe(false);
+  });
+  it("al terminar se cierra lo último", async () => {
+    const s = setup([status("ready"), status("off", done)], "power");
+    s.vpn.open = true;
+    await s.flows.afterSession(host);
+    expect(s.log).toEqual(["off", "notify:pc-juegos is off", "after", "vpn:close"]);
+  });
+  it("al terminar se cierra aunque falle la orden", async () => {
+    const s = setup([status("off")], "cancel", {
+      runAfterSession: async () => Promise.reject(new Error("x")),
+    });
+    s.vpn.open = true;
+    await expect(s.flows.afterSession(host)).rejects.toThrow("x");
+    expect(s.log).toEqual(["vpn:close"]);
+  });
+  it("al terminar no se cierra si se ha abierto otra sesión", async () => {
+    const s = setup([status("ready")], "cancel", {
+      ask: async () => {
+        await s.flows.play(host, app);
+        return "cancel";
+      },
+    });
+    s.vpn.open = true;
+    await s.flows.afterSession(host);
+    expect(s.log).toEqual(["launch:Juego"]);
+  });
+  it("apagar desde el menú la cierra al acabar", async () => {
+    const s = setup([status("ready")], "power");
+    s.vpn.open = true;
+    await s.flows.powerOff(host);
+    expect(s.log).toEqual(["off", "notify:pc-juegos is off", "vpn:close"]);
+  });
+  it("un apagado fallido o una sesión abierta la dejan", async () => {
+    const failed = setup([status("ready")], "power", {
+      powerOff: async () => op({ kind: "off", done: true, code: "vpn_caida" }),
+    });
+    failed.vpn.open = true;
+    await failed.flows.powerOff(host);
+    expect(failed.log).toHaveLength(1);
+    const session = setup([status("ready")], "power", { sessionOpen: () => true });
+    session.vpn.open = true;
+    await session.flows.powerOff(host);
+    await session.flows.disconnectVpn(host);
+    expect(session.log).not.toContain("vpn:close");
+  });
+  it("el botón desconecta", async () => {
+    const s = setup([status("off")]);
+    s.vpn.open = true;
+    await s.flows.disconnectVpn(host);
+    expect(s.log).toEqual(["vpn:close"]);
   });
 });

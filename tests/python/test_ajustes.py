@@ -93,11 +93,34 @@ class Ajustes(unittest.TestCase):
             json.dump({"version": 1, "selected": base.UUID, "shortcut": 123,
                        "hosts": {base.UUID: equipo}}, f)
         ajustes = settings.Ajustes(self.ruta)
-        nuevos = {"name": "", "after_session": {"command": []}}
-        self.assertEqual(ajustes.equipo(base.UUID), {**equipo, **nuevos})
+        defecto = settings.equipo_por_defecto()
+        nuevos = {c: defecto[c] for c in ("name", "after_session", "vpn")}
+        encendido = {**defecto["power_on"], **equipo["power_on"]}
+        self.assertEqual(ajustes.equipo(base.UUID), {**equipo, **nuevos, "power_on": encendido})
         self.assertEqual((ajustes.preferencias()["selected"], ajustes.preferencias()["shortcut"]),
                          (base.UUID, 123))
         self.assertTrue(ajustes.preferencias()["check_updates"])
+
+    def test_fichero_de_la_0_2_0(self):
+        equipo = settings.equipo_por_defecto()
+        del equipo["vpn"]
+        equipo["power_on"] = {"method": "wol", "mac": "", "broadcast": "192.0.2.255", "port": 9,
+                              "command": []}
+        os.makedirs(os.path.dirname(self.ruta))
+        with open(self.ruta, "w") as f:
+            json.dump({"version": 1, "hosts": {base.UUID: equipo}}, f)
+        leido = settings.Ajustes(self.ruta).equipo(base.UUID)
+        self.assertEqual(leido["vpn"], {"kind": "", "connection": "", "home": ""})
+        self.assertEqual({c: leido["power_on"][c] for c in equipo["power_on"]}, equipo["power_on"])
+        self.assertEqual(leido["power_off"], equipo["power_off"])
+
+    def test_vpn_y_rele(self):
+        config = settings.normalizar_equipo({
+            "vpn": {"kind": "otra", "connection": "casa", "home": "sin-puerto"},
+            "power_on": {"method": "relay", "ssh_port": 99999}})
+        self.assertEqual(config["vpn"], settings.equipo_por_defecto()["vpn"])
+        self.assertEqual((config["power_on"]["method"], config["power_on"]["ssh_port"]), ("relay", 22))
+        self.assertEqual(config["power_on"]["remote_command"], "wakeonlan {mac}")
 
     def test_orden_al_terminar(self):
         ajustes = settings.Ajustes(self.ruta)

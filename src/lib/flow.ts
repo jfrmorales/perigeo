@@ -7,8 +7,12 @@ import { errorText, t } from "./i18n";
 export type Answer = "cancel" | "power" | "skip";
 
 export interface Question {
-  /** `on`: hace falta para lanzar algo; `wake`: encender sin más, desde el menú. */
-  kind: "on" | "wake" | "off" | "after";
+  /**
+   * `on`: hace falta para lanzar algo; `wake`: encender sin más, desde el menú;
+   * `vpn`: conectar la VPN (con `game` o `launch`, para lanzar).
+   */
+  kind: "on" | "wake" | "off" | "after" | "vpn";
+  launch?: boolean;
   host: Host;
   /** Nombre del juego que se quiere lanzar, o del que está abierto. */
   game?: string | null;
@@ -27,6 +31,11 @@ export interface Deps {
   config(uuid: string): Promise<Config>;
   /** La orden «al terminar»; si no hay ninguna, no hace nada. */
   runAfterSession(uuid: string): Promise<Outcome>;
+  vpnOpen(uuid: string): Promise<Outcome>;
+  /** Solo cierra lo que abrió Perigeo. */
+  vpnClose(uuid: string): Promise<Outcome>;
+  /** Hay una sesión de Moonlight nuestra abierta. */
+  sessionOpen(): boolean;
   notify(message: string): void;
   /** Hay un juego en marcha en la Deck: no se le pone nada delante. */
   busy(): boolean;
@@ -34,6 +43,8 @@ export interface Deps {
 }
 
 const POLL_MS = 2000;
+/** Lo que se espera a que el PC responda tras conectar la VPN: unos 15 s. */
+const VPN_POLLS = 8;
 
 const reachable = (s: Status) => s.state === "ready" || s.state === "playing";
 
@@ -45,14 +56,16 @@ export class Flows {
   private launched = 0;
   /** Finales de sesión que aún se están atendiendo. */
   private ending = 0;
-  /** La orden «al terminar» en curso: nada se abre ni se enciende mientras. */
+  /** Conexiones de VPN pedidas desde el botón. */
+  private connecting = 0;
+  /** El cierre (orden «al terminar» y VPN) en curso: nada se abre ni se enciende mientras. */
   private closing: Promise<void> = Promise.resolve();
 
   constructor(private deps: Deps) {}
 
   /** Hay algo a medias. */
   get active(): boolean {
-    return this.pending !== null || this.ending > 0;
+    return this.pending !== null || this.ending > 0 || this.connecting > 0;
   }
 
   private async launch(host: Host, app: App | null, status: Status): Promise<void> {
@@ -91,11 +104,32 @@ export class Flows {
     // Se reserva antes de cualquier espera: dos toques seguidos no abren dos preguntas.
     const pending = { uuid: host.uuid, cancelled: false };
     this.setPending(pending);
+    const launched = this.launched;
+    // Si la VPN se abre aquí y no se llega a jugar, se cierra.
+    let opened = false;
+    let keep = false;
     try {
       await this.closing;
       let status = await this.deps.status(host.uuid);
       if (pending.cancelled) return;
       let waited = false;
+      if (status.state === "away") {
+        const answer = await this.deps.ask({ kind: "vpn", host, game: app?.name, launch: true });
+        if (pending.cancelled || answer === "cancel") return;
+        if (answer === "skip") {
+          if (!app) await this.launch(host, null, status);
+          return;
+        }
+        opened = true;
+        if (!(await this.open(host))) return;
+        for (let i = 1; ; i++) {
+          status = await this.deps.status(host.uuid);
+          if (pending.cancelled) return;
+          if (reachable(status) || status.state === "booting" || i >= VPN_POLLS) break;
+          await this.deps.sleep(POLL_MS);
+        }
+        waited = true;
+      }
       if (!reachable(status)) {
         // Si ya está arrancando, el encendido se confirmó antes: solo se espera.
         if (status.state !== "booting") {
@@ -105,6 +139,7 @@ export class Flows {
             if (!app) await this.launch(host, null, status);
             return;
           }
+          await this.closing;
           const operation = await this.deps.powerOn(host.uuid);
           if (operation.done && !operation.ok) {
             this.deps.notify(errorText(operation.code, operation.detail));
@@ -122,13 +157,81 @@ export class Flows {
         }
       }
       if (waited && this.deps.busy()) {
+        keep = true; // está listo: se jugará enseguida
         this.deps.notify(t("toast_ready", { host: host.name }));
         return;
       }
       await this.launch(host, app, status);
     } finally {
       if (this.pending === pending) this.setPending(null);
+      if (opened && !keep && this.launched === launched) await this.closeIfIdle(host, launched);
     }
+  }
+
+  /** `false` si no se ha podido. En casa no hace falta: se sigue sin VPN. */
+  private async open(host: Host): Promise<boolean> {
+    const outcome = await this.deps.vpnOpen(host.uuid);
+    if (outcome.ok || outcome.code === "vpn_en_casa") return true;
+    this.deps.notify(errorText(outcome.code, outcome.detail));
+    return false;
+  }
+
+  /** El botón «Conectar VPN»: se queda abierta hasta que se apague, se juegue o se cierre. */
+  async connectVpn(host: Host): Promise<void> {
+    if ((await this.deps.ask({ kind: "vpn", host })) !== "power") return;
+    await this.closing;
+    this.connecting++;
+    try {
+      if (await this.open(host)) this.deps.notify(t("toast_vpn_on"));
+    } finally {
+      this.connecting--;
+    }
+  }
+
+  async disconnectVpn(host: Host): Promise<void> {
+    const status = await this.deps.status(host.uuid);
+    const working = status.operation && !status.operation.done;
+    if (this.active || this.deps.sessionOpen() || working) {
+      this.deps.notify(t("toast_vpn_busy"));
+      return;
+    }
+    await this.closeVpn(host);
+  }
+
+  private async closeVpn(host: Host): Promise<void> {
+    const outcome = await this.deps.vpnClose(host.uuid);
+    if (!outcome.ok) {
+      const reason = errorText(outcome.code, outcome.detail);
+      this.deps.notify(t("toast_vpn_close_error", { reason }));
+    }
+  }
+
+  /** Espera a que acabe un apagado; `false` si se está encendiendo. */
+  private async settled(host: Host): Promise<boolean> {
+    for (;;) {
+      const operation = await this.deps.status(host.uuid).then(
+        (s) => s.operation,
+        () => null,
+      );
+      if (!operation || operation.done) return true;
+      // Se está encendiendo: cerrar ahora la VPN lo estropearía.
+      if (operation.kind === "on") return false;
+      await this.deps.sleep(POLL_MS);
+    }
+  }
+
+  /** ¿Se ha abierto o está por abrirse otra cosa desde `launched`? */
+  private replaced(launched: number): boolean {
+    return this.pending !== null || this.launched !== launched;
+  }
+
+  /** Cierra la VPN fuera del final de una sesión, si no hay nada que la use. */
+  private async closeIfIdle(host: Host, launched: number): Promise<void> {
+    if (!(await this.settled(host))) return;
+    if (this.replaced(launched) || this.deps.sessionOpen()) return;
+    const running = this.closeVpn(host);
+    this.closing = running.catch(() => {});
+    await running;
   }
 
   /** Espera a que acabe la operación. `null` si se ha cancelado. */
@@ -161,7 +264,10 @@ export class Flows {
       playing: status.state === "playing",
     });
     if (answer !== "power") return;
-    await this.run(host, () => this.deps.powerOff(host.uuid), "toast_off");
+    const launched = this.launched;
+    if (await this.run(host, () => this.deps.powerOff(host.uuid), "toast_off")) {
+      await this.closeIfIdle(host, launched);
+    }
   }
 
   /** Al cerrarse Moonlight: la pregunta, el apagado y después la orden «al terminar». */
@@ -194,22 +300,17 @@ export class Flows {
 
   private async finish(host: Host, launched: number): Promise<void> {
     // Un apagado en marcha (por ejemplo, desde el menú) tiene que acabar antes.
-    for (;;) {
-      const operation = await this.deps.status(host.uuid).then(
-        (s) => s.operation,
-        () => null,
-      );
-      if (!operation || operation.done) break;
-      // Se está encendiendo otra vez: cerrar ahora la VPN lo estropearía.
-      if (operation.kind === "on") return;
-      await this.deps.sleep(POLL_MS);
-    }
-    if (this.pending || this.launched !== launched) return;
+    if (!(await this.settled(host)) || this.replaced(launched)) return;
     const run = async () => {
-      const outcome = await this.deps.runAfterSession(host.uuid);
-      if (!outcome.ok && outcome.code !== "cancelado") {
-        const reason = errorText(outcome.code, outcome.detail);
-        this.deps.notify(t("toast_after_error", { reason }));
+      try {
+        const outcome = await this.deps.runAfterSession(host.uuid);
+        if (!outcome.ok && outcome.code !== "cancelado") {
+          const reason = errorText(outcome.code, outcome.detail);
+          this.deps.notify(t("toast_after_error", { reason }));
+        }
+      } finally {
+        // La VPN, lo último: la orden puede necesitarla.
+        if (!this.replaced(launched)) await this.closeVpn(host);
       }
     };
     const running = run();
@@ -217,16 +318,21 @@ export class Flows {
     await running;
   }
 
-  private async run(host: Host, start: () => Promise<Operation>, success: "toast_on" | "toast_off") {
+  private async run(
+    host: Host,
+    start: () => Promise<Operation>,
+    success: "toast_on" | "toast_off",
+  ): Promise<boolean> {
     let operation: Operation | null = await start();
     while (operation && !operation.done) {
       await this.deps.sleep(POLL_MS);
       operation = (await this.deps.status(host.uuid)).operation;
     }
-    if (!operation) return;
+    if (!operation) return false;
     if (operation.ok) this.deps.notify(t(success, { host: host.name }));
     else if (operation.code !== "cancelado") {
       this.deps.notify(errorText(operation.code, operation.detail));
     }
+    return operation.ok;
   }
 }

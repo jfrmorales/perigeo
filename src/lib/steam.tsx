@@ -14,8 +14,19 @@ export const notify = (message: string): void => {
   toaster.toast({ title: "Perigeo", body: message });
 };
 
-function ask({ kind, host, game, playing }: Question) {
+function ask({ kind, host, game, playing, launch }: Question) {
   Navigation.CloseSideMenus();
+  if (kind === "vpn") {
+    return confirm({
+      title: t("ask_vpn_title"),
+      lines: [game ? t("ask_vpn_game", { game }) : t("ask_vpn_body", { host: host.name })],
+      cancelLabel: t("cancel"),
+      options: [
+        { answer: "power", label: launch ? t("vpn_connect_and_go") : t("vpn_connect") },
+        ...(launch && !game ? [{ answer: "skip" as const, label: t("open_without_vpn") }] : []),
+      ],
+    });
+  }
   if (kind === "on") {
     return confirm({
       title: t("ask_on_title", { host: host.name }),
@@ -78,6 +89,9 @@ export const flows = new Flows({
     return false;
   },
   config: (uuid) => api.getConfig(uuid),
+  vpnOpen: (uuid) => api.vpnOpen(uuid),
+  vpnClose: (uuid) => api.vpnClose(uuid),
+  sessionOpen: () => ourSessionOpen(),
   runAfterSession: (uuid) => api.runAfterSession(uuid),
 });
 

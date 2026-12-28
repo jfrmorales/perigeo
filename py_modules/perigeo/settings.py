@@ -4,11 +4,12 @@ import json
 import os
 import re
 
-from . import wol
+from . import vpn, wol
 
-METODOS_ENCENDER = ("wol", "orden")
+METODOS_ENCENDER = ("wol", "orden", "relay")
 METODOS_APAGAR = ("ssh", "orden")
 ORDEN_REMOTA = "sudo -n systemctl poweroff"
+ORDEN_RELE = "wakeonlan {mac}"
 NOMBRE_MAXIMO = 40
 
 
@@ -21,6 +22,12 @@ def equipo_por_defecto():
             "broadcast": wol.DIFUSION,
             "port": wol.PUERTO,
             "command": [],
+            # El equipo que envía el paquete (método «relay»).
+            "user": "",
+            "address": "",
+            "ssh_port": 22,
+            "key": "",
+            "remote_command": ORDEN_RELE,
         },
         "power_off": {
             "method": "ssh",
@@ -33,6 +40,7 @@ def equipo_por_defecto():
         },
         "ask_off_after": True,
         "after_session": {"command": []},
+        "vpn": {"kind": vpn.NINGUNA, "connection": "", "home": ""},
     }
 
 
@@ -102,7 +110,7 @@ def normalizar_equipo(crudo):
                 destino[clave] = origen[clave] if origen[clave] in metodos else defecto
             elif clave == "command":
                 destino[clave] = _orden(origen[clave])
-            elif clave == "port":
+            elif clave in ("port", "ssh_port"):
                 destino[clave] = _puerto(origen[clave], defecto)
             else:
                 destino[clave] = _texto(origen[clave], defecto)
@@ -111,6 +119,16 @@ def normalizar_equipo(crudo):
     final = crudo.get("after_session")
     if isinstance(final, dict):
         resultado["after_session"]["command"] = _orden(final.get("command"))
+    red = crudo.get("vpn")
+    if isinstance(red, dict):
+        destino = resultado["vpn"]
+        if red.get("kind") in vpn.TIPOS:
+            destino["kind"] = red["kind"]
+        if vpn.es_uuid(red.get("connection")):
+            destino["connection"] = red["connection"]
+        casa = _texto(red.get("home"), "")
+        if vpn.direccion_de_casa(casa):
+            destino["home"] = casa
     return resultado
 
 

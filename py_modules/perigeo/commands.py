@@ -41,7 +41,7 @@ def _matar(proceso):
         pass
 
 
-async def ejecutar(argv, home, progreso=None, espera=ESPERA, entorno=None):
+async def ejecutar(argv, home, progreso=None, espera=ESPERA, entorno=None, bruto=None):
     """Devuelve {ok, code, last, timed_out}. No lanza excepciones por fallos de la orden."""
     if not argv:
         return {"ok": False, "code": None, "last": "", "timed_out": False}
@@ -73,11 +73,15 @@ async def ejecutar(argv, home, progreso=None, espera=ESPERA, entorno=None):
             *lineas, resto = re.split(rb"[\r\n]", resto + trozo)
             resto = resto[-4096:]
             for cruda in lineas:
+                if bruto and cruda:
+                    bruto(cruda.decode("utf-8", "replace"))
                 linea = limpiar_linea(cruda.decode("utf-8", "replace"))
                 if linea:
                     ultima = linea
                     if progreso:
                         progreso(linea)
+        if bruto and resto:
+            bruto(resto.decode("utf-8", "replace"))
         linea = limpiar_linea(resto.decode("utf-8", "replace"))
         if linea:
             ultima = linea

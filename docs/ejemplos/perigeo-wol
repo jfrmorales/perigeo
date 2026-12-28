@@ -1,0 +1,25 @@
+#!/usr/bin/env python3
+"""Para el equipo siempre encendido: envía el paquete Wake-on-LAN a UN PC.
+
+No lee argumentos ni SSH_ORIGINAL_COMMAND: quien tenga la clave solo puede
+encender ese PC. Instalación en docs/CONFIGURACION.md.
+"""
+
+import socket
+
+MAC = "02:00:00:00:00:01"  # la tarjeta CON CABLE de tu PC
+DIFUSION = "192.0.2.255"  # la difusión de tu red
+PUERTO = 9
+
+
+def main():
+    paquete = b"\xff" * 6 + bytes.fromhex(MAC.replace(":", "")) * 16
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        for _ in range(3):
+            s.sendto(paquete, (DIFUSION, PUERTO))
+    print("Paquete de encendido enviado")
+
+
+if __name__ == "__main__":
+    main()

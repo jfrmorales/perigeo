@@ -74,6 +74,10 @@ class Plugin(unittest.TestCase):
                 self.assertEqual(nombres, [("PC del salón", "Moonshine"), ("Moonshine", "Moonshine")])
                 await plugin.set_config(base.UUID, {**config, "name": "  "})
                 self.assertEqual((await plugin.get_hosts())[0]["name"], "Moonshine")
+                mala = {**config, "vpn": {"kind": "nm", "connection": "", "home": "x"}}
+                self.assertEqual(await plugin.set_config(base.UUID, mala), "casa_mala")
+                self.assertTrue((await plugin.vpn_close(base.UUID))["ok"])
+                self.assertEqual((await plugin.vpn_test(config))["error"], "")
                 await plugin._unload()
 
             asyncio.run(guion())

@@ -40,7 +40,7 @@ class Operaciones(unittest.TestCase):
         async def consultar(equipo):
             return ENCENDIDO if self.encendido else None
 
-        async def ejecutar(argv, home, progreso=None):
+        async def ejecutar(argv, home, progreso=None, espera=None):
             self.ordenes.append(argv)
             progreso("trabajando")
             self.efecto()

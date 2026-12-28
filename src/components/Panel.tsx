@@ -12,7 +12,7 @@ import {
 import { useEffect, useState } from "react";
 import * as api from "../lib/api";
 import { errorText, stateText, t } from "../lib/i18n";
-import { flows, notify } from "../lib/steam";
+import { flows, notify, ourSessionOpen } from "../lib/steam";
 import type { Host, Status } from "../lib/types";
 import { SETTINGS_ROUTE, SettingsPage } from "./SettingsPage";
 import { UpdateSection } from "./UpdateSection";
@@ -98,9 +98,13 @@ export function Panel() {
   const working = state === "booting" || state === "powering_off";
   let detail: string | undefined;
   if (working) detail = operation?.detail || undefined;
+  else if (status?.vpn?.error) detail = errorText(status.vpn.error);
   else if (operation && !operation.ok && operation.done) {
     detail = errorText(operation.code, operation.detail);
   }
+  const away = state === "away";
+  // Sin dirección de casa no se puede afirmar que se esté fuera.
+  const label = away && status?.vpn?.at_home === null ? t("state_vpn_closed") : undefined;
   const apps = host.apps.filter((a) => !a.hidden);
 
   return (
@@ -122,18 +126,35 @@ export function Panel() {
         )}
         <PanelSectionRow>
           <Field focusable label={t("status")} description={detail}>
-            {stateText(state, status?.game)}
+            {label ?? stateText(state, status?.game)}
           </Field>
         </PanelSectionRow>
         <PanelSectionRow>
-          <ButtonItem
-            layout="below"
-            disabled={state !== "off"}
-            onClick={() => flows.powerOn(host).catch(failed)}
-          >
-            {t("power_on")}
-          </ButtonItem>
+          {away ? (
+            <ButtonItem layout="below" onClick={() => flows.connectVpn(host).catch(failed)}>
+              {t("vpn_connect")}
+            </ButtonItem>
+          ) : (
+            <ButtonItem
+              layout="below"
+              disabled={state !== "off"}
+              onClick={() => flows.powerOn(host).catch(failed)}
+            >
+              {t("power_on")}
+            </ButtonItem>
+          )}
         </PanelSectionRow>
+        {status?.vpn?.ours && status.vpn.active && (
+          <PanelSectionRow>
+            <ButtonItem
+              layout="below"
+              disabled={working || flows.active || ourSessionOpen()}
+              onClick={() => flows.disconnectVpn(host).catch(failed)}
+            >
+              {t("vpn_disconnect")}
+            </ButtonItem>
+          </PanelSectionRow>
+        )}
         <PanelSectionRow>
           {/* También sin respuesta: una orden propia puede tener que abrir antes una VPN. */}
           <ButtonItem

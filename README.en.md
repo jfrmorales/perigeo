@@ -11,8 +11,9 @@ Moonshine…) and there is nothing to install on the PC.
 *Perigeo* is Spanish for perigee, the point of its orbit where the Moon is closest to Earth. Here, it is your PC that
 gets closer.
 
-> **Status: 0.1.0, tested on a single Steam Deck** (OLED, SteamOS 3.9.5) with Moonshine: power on, power off, launch,
-> the prompt on exit and gamepad navigation. Other hosts, and the built-in Wake-on-LAN and SSH methods, are still
+> **Status: 0.2.0. Version 0.1.0 is tested on a single Steam Deck** (OLED, SteamOS 3.9.5) with Moonshine: power on, power off, launch,
+> the prompt on exit and gamepad navigation. 0.2.0 (new version notice and command run when you
+> finish) is not yet tested on a Deck. Other hosts, and the built-in Wake-on-LAN and SSH methods, are still
 > untested (see [docs/HISTORY.md](docs/HISTORY.md), in Spanish).
 
 <p align="center">
@@ -34,6 +35,8 @@ In the Quick Access menu («···»):
 - Launching something while the PC is off **asks before powering it on**. "Cancel" is focused and is what happens if
   you don't answer within 20 seconds; the button press that opens the prompt is ignored.
 - When Moonlight closes, it asks whether to power off (default: leave it on; can be disabled).
+- Optional: runs a command of yours **when you finish playing** (to close a VPN, for instance).
+- **Announces new versions**, with a button to update (can be disabled).
 - **Settings** for each paired PC. Spanish and English interface, following Steam's language.
 
 ## What it is for
@@ -57,7 +60,8 @@ anything on or off.
 - **Play**: opens Moonlight through a hidden shortcut in your library, named after the last game launched.
   Resolution, bitrate and HDR are whatever you set in Moonlight.
 
-It runs without root, opens no ports and sends no data to any external service. More in
+It runs without root and opens no ports. Beyond your network and your own commands it only talks to GitHub, for the
+[new version notice](#updating), which can be turned off. More in
 [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) and [SECURITY.md](SECURITY.md) (both in Spanish).
 
 ## Requirements
@@ -70,13 +74,23 @@ It runs without root, opens no ports and sends no data to any external service. 
 
 ## Install
 
-1. On the Deck, in Desktop Mode, download `perigeo-0.1.0.zip` from the
+1. On the Deck, in Desktop Mode, download `perigeo-0.2.0.zip` from the
    [latest release](https://github.com/jfrmorales/perigeo/releases/latest).
 2. Go back to Game Mode.
 3. In Decky: Settings → General → turn on Developer mode → Developer → *Install Plugin from ZIP File*.
 
-**Updating**: Decky only announces new versions of plugins from its store, and Perigeo is not there. Download the new
-zip and install it the same way; your settings are kept.
+### Updating
+
+Decky only announces new versions of plugins from its store, and Perigeo is not there, so it does it itself: when the
+panel is opened, at most **once every 24 hours**, it asks for the latest release at
+`api.github.com/repos/jfrmorales/perigeo/releases/latest`. The request carries no data of yours (GitHub sees your IP
+address, as with any visit). A new version shows at the top of the panel with **Update** and **What's new**.
+
+- **Update** opens Decky's own confirmation: nothing is installed unless you accept it. When installing from an
+  address, Decky sends the plugin's name and version to its store (an install counter).
+- The button is disabled while there is an operation, a launch or an open session.
+- To **turn it off**: Settings → General → *Announce new versions*. Turned off, no request is made.
+- From 0.1.0, or if the button fails, download the new zip and install it as above. Settings are kept.
 
 ## First use
 
@@ -114,7 +128,8 @@ A step-by-step example of each method in [docs/CONFIGURATION.en.md](docs/CONFIGU
 ## FAQ
 
 **Does it work away from home?** Wake-on-LAN does not leave your network. You need a VPN and a command of yours that
-brings it up and asks something that is always on at home to wake the PC. Perigeo does not close the VPN afterwards.
+brings it up and asks something that is always on at home to wake the PC. To close the VPN afterwards, use
+[the command run when you finish](docs/CONFIGURATION.en.md#command-run-when-you-finish).
 
 **What is the shortcut with a game's name and "(Moonlight)"?** The one Perigeo launches with. It is hidden; if you
 delete it, a new one is created.

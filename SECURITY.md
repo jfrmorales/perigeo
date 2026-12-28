@@ -10,6 +10,10 @@ está disponible, abre una incidencia pidiendo contacto, sin detalles.
   ajustes puede ejecutar programas como tú: es lo mismo que tener tu usuario.
 - No guarda contraseñas ni claves; los registros anotan la operación, no la orden ni su salida. La última línea de
   salida se enseña en pantalla: no hagas que tus guiones escriban secretos.
+- La interfaz consulta la última versión en `api.github.com` (como mucho una vez al día; desactivable en Ajustes →
+  General). Solo ofrece instalar un fichero de las versiones de este repositorio con huella SHA-256 bien formada, y
+  lo instala Decky tras su propia confirmación. La huella viene de la misma respuesta de GitHub: protege de una
+  descarga corrupta, no de una cuenta comprometida.
 - `Moonlight.conf` (que contiene la clave del cliente) solo se lee.
 - `/serverinfo` va por HTTP sin cifrar; el identificador que devuelve evita confundir equipos, no autentica.
 - La clave SSH no lleva contraseña: restríngela en el PC a la orden de apagado

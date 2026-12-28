@@ -10,8 +10,9 @@ Apollo, Moonshine…) y no hay que instalar nada en el PC.
 
 El perigeo es el punto de la órbita en el que la Luna está más cerca de la Tierra. Aquí, el PC es lo que se acerca.
 
-> **Estado: 0.1.0, probado en una sola Steam Deck** (OLED, SteamOS 3.9.5) con Moonshine: encender, apagar, lanzar,
-> preguntar al salir y manejarlo con el mando. Falta comprobar otros servidores y Wake-on-LAN y SSH sin orden propia
+> **Estado: 0.2.0. La 0.1.0 está probada en una sola Steam Deck** (OLED, SteamOS 3.9.5) con Moonshine: encender, apagar, lanzar,
+> preguntar al salir y manejarlo con el mando. La 0.2.0 (aviso de versión y orden al terminar) aún no se ha
+> probado en una Deck. Falta comprobar otros servidores y Wake-on-LAN y SSH sin orden propia
 > (ver [docs/HISTORY.md](docs/HISTORY.md)).
 
 <p align="center">
@@ -33,6 +34,8 @@ En el menú de acceso rápido («···»):
 - Si lanzas algo con el PC apagado, **pregunta antes de encender**. «Cancelar» es lo enfocado y lo que vale si no
   respondes en 20 segundos; la pulsación que abre la pregunta no cuenta.
 - Al cerrar Moonlight pregunta si apagar (por defecto, dejarlo encendido; se puede desactivar).
+- Opcional: ejecuta una orden tuya **al terminar de jugar** (por ejemplo, cerrar la VPN).
+- **Avisa de versiones nuevas** con un botón para actualizar (se puede desactivar).
 - **Ajustes** para cada equipo emparejado. Interfaz en español e inglés, según el idioma de Steam.
 
 ## Para qué sirve
@@ -56,7 +59,8 @@ apaga nada.
 - **Jugar**: abre Moonlight mediante un acceso oculto en tu biblioteca, llamado como el último juego lanzado.
   Resolución, bitrate y HDR son los que tengas en Moonlight.
 
-Corre sin permisos de administrador, no abre puertos y no envía datos a ningún servicio externo. Más en
+Corre sin permisos de administrador y no abre puertos. Fuera de tu red y de tus órdenes solo habla con GitHub, para
+el [aviso de versiones](#actualizar), que se puede desactivar. Más en
 [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) y [SECURITY.md](SECURITY.md).
 
 ## Requisitos
@@ -69,13 +73,23 @@ Corre sin permisos de administrador, no abre puertos y no envía datos a ningún
 
 ## Instalación
 
-1. En la Deck, en modo escritorio, descarga `perigeo-0.1.0.zip` de la
+1. En la Deck, en modo escritorio, descarga `perigeo-0.2.0.zip` de la
    [última versión](https://github.com/jfrmorales/perigeo/releases/latest).
 2. Vuelve al modo juego.
 3. En Decky: Ajustes → General → activa el modo desarrollador → Desarrollador → *Instalar plugin desde ZIP*.
 
-**Actualizar**: Decky solo avisa de versiones nuevas de los plugins de su tienda, y Perigeo no está en ella. Descarga el
-zip nuevo e instálalo igual; los ajustes se conservan.
+### Actualizar
+
+Decky solo avisa de versiones nuevas de los plugins de su tienda, y Perigeo no está en ella, así que lo hace él: al
+abrir el panel, como mucho **una vez cada 24 horas**, consulta la última versión publicada en
+`api.github.com/repos/jfrmorales/perigeo/releases/latest`. La petición no lleva datos tuyos (GitHub ve tu dirección
+IP, como en cualquier visita). Si hay una nueva, sale arriba del panel con **Actualizar** y **Ver novedades**.
+
+- **Actualizar** abre la confirmación de Decky: sin aceptarla no se instala nada. Al instalar desde una dirección,
+  Decky envía a su tienda el nombre y la versión del plugin (un contador de instalaciones).
+- El botón está desactivado mientras haya una operación, un lanzamiento o una sesión abierta.
+- Para **desactivarlo**: Ajustes → General → *Avisar de versiones nuevas*. Desactivado no se hace ninguna petición.
+- Desde la 0.1.0, o si el botón falla, descarga el zip nuevo e instálalo como arriba. Los ajustes se conservan.
 
 ## Primer uso
 
@@ -113,7 +127,8 @@ Un ejemplo de cada método, paso a paso, en [docs/CONFIGURACION.md](docs/CONFIGU
 ## Preguntas frecuentes
 
 **¿Funciona fuera de casa?** Wake-on-LAN no sale de tu red. Hace falta una VPN y una orden propia que la abra y pida
-el encendido a algo que esté siempre en casa. Perigeo no cierra la VPN al terminar.
+el encendido a algo que esté siempre en casa. Para cerrar la VPN al terminar, ponlo en
+[la orden al terminar](docs/CONFIGURACION.md#orden-al-terminar).
 
 **¿Qué es el acceso con el nombre de un juego y «(Moonlight)»?** El que usa Perigeo para lanzar. Está oculto; si lo
 borras, se crea otro.

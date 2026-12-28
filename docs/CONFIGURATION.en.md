@@ -52,8 +52,8 @@ echo "Request sent"
 With **Home Assistant**, do the same with its API and a token read from a file:
 `curl -fsS -H @"$HOME/.config/perigeo/ha-header" -d '{"entity_id":"button.pc_juegos"}' http://192.0.2.5:8123/api/services/button/press`.
 
-If you only need the VPN to play, remember that Perigeo does not close it: do that in the power-off command. While
-the VPN is down the PC shows as "off or unreachable", and launching a game asks you before running anything.
+If you only need the VPN to play, close it with the [command run when you finish](#command-run-when-you-finish).
+While the VPN is down the PC shows as "off or unreachable", and launching a game asks you before running anything.
 
 ## Power off over SSH
 
@@ -95,13 +95,32 @@ set -eu
 nmcli connection up my-vpn >/dev/null
 ssh -i "$HOME/.ssh/perigeo_off" -o BatchMode=yes player@192.0.2.10 || true
 echo "Power-off request sent"
-nmcli connection down my-vpn >/dev/null
 ```
 
-Careful: if the script closes the VPN before the PC has shut down, Perigeo will find it unreachable and take it as
-off.
+Do not close the VPN in this script: Perigeo would find the PC unreachable before it has shut down and take it as
+off. That is what the command run when you finish is for.
 
 ## Ask to power off after playing
 
 On by default. It only asks when the session that Perigeo opened ends and the PC answers. With no answer, the PC
 stays on.
+
+## Command run when you finish
+
+Optional, per PC (**When you finish** in its settings); empty does nothing. It runs when the session Perigeo opened
+ends, after the prompt and, if you power off, after the shutdown. Also with the prompt disabled or when the PC does
+not answer. Same rules as the other commands, with a **60 second** limit. If it fails, a notice shows its last line.
+
+It does not run if you have opened another session with Perigeo meanwhile, a launch is waiting or the PC is being
+powered on. Nor does it cover what does not go through that session: powering off from the menu without having
+played, or a session that ends with the Deck off or Decky restarted.
+
+Example, closing the VPN that the power-on command opened: `~/bin/close-vpn.sh`, or just
+`nmcli connection down my-vpn`.
+
+```bash
+#!/bin/sh
+# ~/bin/close-vpn.sh
+nmcli connection down my-vpn >/dev/null 2>&1 || true
+echo "VPN closed"
+```

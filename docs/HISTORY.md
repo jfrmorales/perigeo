@@ -1,5 +1,17 @@
 # Historia
 
+## 0.2.0 (diciembre de 2026, sin publicar)
+
+Según [PLAN-0.2.0.md](PLAN-0.2.0.md). Sin probar en una Deck.
+
+- La orden al terminar tampoco corre si el PC se está encendiendo, y espera a un apagado que esté en marcha: cerraría
+  la VPN que necesitan.
+- Lanzar o encender mientras la orden al terminar está en marcha espera a que acabe.
+- La dirección de «Ver novedades» se forma a partir de la versión, no de la respuesta de GitHub.
+- Una respuesta correcta de GitHub que no se entiende borra la versión recordada; un fallo de red la conserva.
+- El botón «Actualizar» mira si hay operaciones de cualquier equipo (`is_busy` en el backend).
+- En los ajustes, «Preguntar si apagar» pasa a la sección «Al terminar».
+
 ## 0.1.0 (diciembre de 2026)
 
 Primera versión, según [PLAN.md](PLAN.md).
@@ -24,5 +36,4 @@ Pendiente:
 
 - Probar guardar cambios en los ajustes, los métodos Wake-on-LAN y SSH propios, la VPN, otros servidores y otra Deck.
 - Revisar lo que siga marcado en [HALLAZGOS.md](HALLAZGOS.md).
-- Orden opcional «al terminar la sesión» (por ejemplo, para cerrar una VPN cuando se deja el PC encendido).
 - Menú «Jugar desde» de la ficha de cada juego (fuera de la v1).

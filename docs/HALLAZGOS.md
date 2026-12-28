@@ -12,6 +12,15 @@ Lo marcado **(sin comprobar)** viene de leer código o tipos, no de una Deck. Co
 - Sin el flag `root` en `plugin.json`, el backend corre como el usuario de la Deck.
 - `@decky/ui` no se empaqueta: lo pone Decky (`DFL`). La versión de `package.json` es la del cargador 4.0.
 
+- El instalador (leído en el código de Decky 4.0.0, **(sin comprobar)** en una Deck):
+  `window.DeckyBackend.callable("utilities/install_plugin")(artifact, nombre, versión, huella, 2)` abre la
+  confirmación de Decky; `2` es actualizar. Es interno de Decky, no de `@decky/api`: puede desaparecer.
+- **Trampa**: Decky desinstala la versión vieja *antes* de comprobar la huella. Con una huella mala el plugin
+  desaparece: nunca se llama sin una huella bien formada, ni se inventa.
+- Al instalar desde una URL, Decky manda a su tienda el nombre y la versión.
+- **(sin comprobar)** que `fetch` a `api.github.com` funcione desde la interfaz de Steam, y
+  `Navigation.NavigateToExternalWeb`.
+
 ## Steam (comprobado en una Deck con SteamOS 3.9.5, salvo lo marcado)
 
 - En modo juego gamescope solo pone delante lo que lanza Steam: Moonlight se lanza desde un acceso oculto.

@@ -52,7 +52,7 @@ echo "Petición enviada"
 Con **Home Assistant**, lo mismo con su API y un testigo leído de un fichero:
 `curl -fsS -H @"$HOME/.config/perigeo/ha-cabecera" -d '{"entity_id":"button.pc_juegos"}' http://192.0.2.5:8123/api/services/button/press`.
 
-Si la VPN solo hace falta para jugar, recuerda que Perigeo no la cierra: hazlo en la orden de apagado. Sin la VPN
+Si la VPN solo hace falta para jugar, ciérrala con la [orden al terminar](#orden-al-terminar). Sin la VPN
 levantada el PC figura como «apagado o inalcanzable», y al lanzar un juego se te preguntará antes de ejecutar nada.
 
 ## Apagar por SSH
@@ -95,13 +95,33 @@ set -eu
 nmcli connection up mi-vpn >/dev/null
 ssh -i "$HOME/.ssh/perigeo_apagar" -o BatchMode=yes jugador@192.0.2.10 || true
 echo "Orden de apagado enviada"
-nmcli connection down mi-vpn >/dev/null
 ```
 
-Ojo: si el guion cierra la VPN antes de que el PC se haya apagado, Perigeo lo verá inalcanzable y lo dará por
-apagado.
+No cierres la VPN en este guion: Perigeo vería el PC inalcanzable antes de que se apague y lo daría por apagado. Para
+eso está la orden al terminar.
 
 ## Preguntar si apagar al terminar
 
 Activado por defecto. Solo pregunta cuando se cierra la sesión que abrió Perigeo y el PC responde. Sin respuesta, se
 queda encendido.
+
+## Orden al terminar
+
+Opcional, por equipo (**Al terminar** en sus ajustes); vacía, no hace nada. Se ejecuta cuando se cierra la sesión
+que abrió Perigeo, después de la pregunta y, si apagas, después del apagado. También con la pregunta desactivada o si
+el PC no responde. Mismas reglas que las demás órdenes, con **60 segundos** de límite. Si falla, sale un aviso con su
+última línea.
+
+No se ejecuta si entretanto has abierto otra sesión con Perigeo, hay un lanzamiento esperando o el PC se está
+encendiendo. Tampoco cubre lo que no pasa por esa sesión: un apagado desde el menú sin haber jugado, o una sesión
+que termina con la Deck apagada o Decky reiniciado.
+
+Ejemplo, para cerrar la VPN que abrió la orden de encendido: `~/bin/cerrar-vpn.sh`, o directamente
+`nmcli connection down mi-vpn`.
+
+```bash
+#!/bin/sh
+# ~/bin/cerrar-vpn.sh
+nmcli connection down mi-vpn >/dev/null 2>&1 || true
+echo "VPN cerrada"
+```

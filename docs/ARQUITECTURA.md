@@ -8,11 +8,13 @@ Interfaz (TypeScript, dentro de Steam)          Backend (Python, sin root)
   lib/flow       qué pasa al lanzar y al salir      perigeo/power        operaciones y estados
   lib/steam      une flow con Steam y Decky  <-->   perigeo/commands     órdenes sin shell
   lib/shortcut   acceso oculto de Steam             perigeo/wol          paquete mágico
-  lib/{i18n,args,gate,base64}  lógica pura          perigeo/settings     ajustes en JSON
+  lib/update     versión nueva                     perigeo/settings     ajustes en JSON
+  lib/updater    une update con Decky
+  lib/{i18n,args,gate,base64}  lógica pura
                                                     perigeo/launcher     guion de Moonlight
 ```
 
-`lib/flow`, `lib/i18n`, `lib/args`, `lib/gate` y `lib/base64` no importan Steam ni React: son lo que se prueba.
+`lib/flow`, `lib/update`, `lib/i18n`, `lib/args`, `lib/gate` y `lib/base64` no importan Steam ni React: son lo que se prueba.
 
 ## Estados
 
@@ -34,6 +36,13 @@ menú. La interfaz la consulta. Los errores viajan como códigos que `lib/i18n` 
 3. Cuando responde, si mientras tanto has abierto otro juego, solo avisa.
 4. `shortcut.launchShortcut` prepara el acceso oculto (nombre y `PERIGEO_HOST`/`PERIGEO_APP` en base64) y llama a
    `RunGame`. El guion hace `exec` de `moonlight stream <equipo> <aplicación>`.
-5. Al cerrarse el acceso (`RegisterForAppLifetimeNotifications`), `flow.afterSession` pregunta si apagar.
+5. Al cerrarse el acceso (`RegisterForAppLifetimeNotifications`), `flow.afterSession` pregunta si apagar y,
+   después, llama a `run_after_session` (la orden «al terminar», aparte de las operaciones).
 
 Resolución, bitrate y HDR son los de Moonlight.
+
+## Versiones nuevas
+
+Al abrir el panel, `lib/update.checkForUpdate` pide `releases/latest` a GitHub como mucho cada 24 h y guarda la
+fecha y lo hallado en los ajustes (`check_updates`, `update_checked_at`, `update_found`). La versión instalada sale
+de `package.json` al compilar. «Actualizar» llama al instalador interno de Decky (ver [HALLAZGOS](HALLAZGOS.md)).

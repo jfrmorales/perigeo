@@ -1,0 +1,129 @@
+import { describe, expect, it } from "vitest";
+import { Answer, Deps, Flows, Question } from "../../src/lib/flow";
+import type { Host, Operation, State, Status } from "../../src/lib/types";
+
+const host: Host = {
+  uuid: "u",
+  name: "pc-juegos",
+  mac: "",
+  addresses: [{ host: "192.0.2.10", port: 47989 }],
+  apps: [],
+};
+const app = { id: 1, name: "Juego", hidden: false };
+const op = (change: Partial<Operation> = {}): Operation => ({
+  kind: "on",
+  done: false,
+  ok: false,
+  code: "",
+  detail: "",
+  ...change,
+});
+const status = (state: State, operation: Operation | null = null): Status => ({
+  state,
+  game: null,
+  host: null,
+  port: null,
+  operation,
+});
+
+/** `states` se consume en orden; el último se repite. */
+function setup(states: Status[], answer: Answer = "cancel", change: Partial<Deps> = {}) {
+  const log: string[] = [];
+  const questions: Question[] = [];
+  const flows = new Flows({
+    status: async () => (states.length > 1 ? states.shift()! : states[0]),
+    powerOn: async () => (log.push("on"), op()),
+    powerOff: async () => (log.push("off"), op({ kind: "off", done: true, ok: true })),
+    cancel: async () => void log.push("cancel"),
+    ask: async (q) => (questions.push(q), answer),
+    launch: async (_h, a) => void log.push(`launch:${a?.name ?? "-"}`),
+    notify: (m) => void log.push(`notify:${m}`),
+    busy: () => false,
+    sleep: async () => {},
+    ...change,
+  });
+  return { flows, log, questions };
+}
+
+const booted = () => [status("off"), status("booting", op()), status("ready", op())];
+
+describe("lanzar", () => {
+  it("con el equipo listo no pregunta", async () => {
+    const s = setup([status("ready")]);
+    await s.flows.play(host, app);
+    expect(s.questions).toEqual([]);
+    expect(s.log).toEqual(["launch:Juego"]);
+  });
+  it("apagado y sin respuesta afirmativa no enciende nada", async () => {
+    const s = setup([status("off")]);
+    await s.flows.play(host, app);
+    await s.flows.play(host, null);
+    expect(s.questions).toHaveLength(2);
+    expect(s.log).toEqual([]);
+    expect(s.flows.waiting).toBeNull();
+  });
+  it("Moonlight sin encender", async () => {
+    const s = setup([status("off")], "skip");
+    await s.flows.play(host, null);
+    expect(s.log).toEqual(["launch:-"]);
+  });
+  it("enciende, espera y lanza", async () => {
+    const s = setup(booted(), "power");
+    await s.flows.play(host, app);
+    expect(s.log).toEqual(["on", "launch:Juego"]);
+  });
+  it("si ya está arrancando espera sin preguntar", async () => {
+    const s = setup([status("booting", op()), status("ready", op())]);
+    await s.flows.play(host, app);
+    expect(s.log).toEqual(["launch:Juego"]);
+    expect(s.questions).toEqual([]);
+  });
+  it("avisa si no llega a responder", async () => {
+    const failed = status("off", op({ done: true, code: "no_responde" }));
+    const s = setup([status("off"), failed], "power");
+    await s.flows.play(host, app);
+    expect(s.log).toEqual(["on", "notify:The PC is not responding"]);
+  });
+  it("no se mete delante de otro juego", async () => {
+    const s = setup(booted(), "power", { busy: () => true });
+    await s.flows.play(host, app);
+    expect(s.log).toEqual(["on", "notify:pc-juegos is ready"]);
+  });
+  it("cancelar la espera no lanza nada", async () => {
+    const ref: { flows?: Flows } = {};
+    const s = setup([status("off"), status("booting", op())], "power", {
+      sleep: async () => ref.flows!.cancelLaunch(),
+    });
+    ref.flows = s.flows;
+    await s.flows.play(host, app);
+    expect(s.log).toEqual(["on", "cancel"]);
+  });
+  it("dos toques seguidos hacen una sola pregunta", async () => {
+    const s = setup([status("off")]);
+    await Promise.all([s.flows.play(host, app), s.flows.play(host, app)]);
+    expect(s.questions).toHaveLength(1);
+  });
+});
+
+describe("apagar", () => {
+  it("siempre pregunta y por defecto no apaga", async () => {
+    const s = setup([status("playing")]);
+    await s.flows.powerOff(host);
+    await s.flows.afterSession(host);
+    expect(s.questions.map((q) => [q.kind, q.playing])).toEqual([
+      ["off", true],
+      ["after", true],
+    ]);
+    expect(s.log).toEqual([]);
+  });
+  it("apaga si se confirma", async () => {
+    const s = setup([status("ready")], "power");
+    await s.flows.powerOff(host);
+    expect(s.log).toEqual(["off", "notify:pc-juegos is off"]);
+  });
+  it("tras jugar, si no responde no pregunta", async () => {
+    const s = setup([status("off")], "power");
+    await s.flows.afterSession(host);
+    expect(s.questions).toEqual([]);
+  });
+});

@@ -1,8 +1,19 @@
 # Historia
 
-## 0.2.0 (diciembre de 2026, sin publicar)
+## 0.2.0 (diciembre de 2026)
 
-Según [PLAN-0.2.0.md](PLAN-0.2.0.md). Sin probar en una Deck.
+Según [PLAN-0.2.0.md](PLAN-0.2.0.md), más un nombre propio por equipo.
+
+Probado el 28/12/2026 en la misma Deck que la 0.1.0:
+
+- «Actualizar», con una compilación numerada 0.0.9 que ofreció e instaló la 0.1.0 publicada. Los ajustes se conservan.
+- Guardar los ajustes, y el nombre propio en la pregunta al salir.
+- La orden al terminar: espera a la respuesta y se ejecuta dejando el PC encendido.
+
+Sin probar: la orden al terminar tras un apagado, «Ver novedades», y varios equipos a la vez.
+
+Decisiones:
+
 
 - La orden al terminar tampoco corre si el PC se está encendiendo, y espera a un apagado que esté en marcha: cerraría
   la VPN que necesitan.
@@ -34,6 +45,6 @@ Probado el 28/12/2026 en una Deck OLED (SteamOS 3.9.5, Decky 4.0.0) con Moonshin
 
 Pendiente:
 
-- Probar guardar cambios en los ajustes, los métodos Wake-on-LAN y SSH propios, la VPN, otros servidores y otra Deck.
+- Probar los métodos Wake-on-LAN y SSH propios, la VPN, otros servidores y otra Deck.
 - Revisar lo que siga marcado en [HALLAZGOS.md](HALLAZGOS.md).
 - Menú «Jugar desde» de la ficha de cada juego (fuera de la v1).

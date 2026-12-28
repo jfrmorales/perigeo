@@ -11,10 +11,9 @@ Moonshine…) and there is nothing to install on the PC.
 *Perigeo* is Spanish for perigee, the point of its orbit where the Moon is closest to Earth. Here, it is your PC that
 gets closer.
 
-> **Status: 0.2.0. Version 0.1.0 is tested on a single Steam Deck** (OLED, SteamOS 3.9.5) with Moonshine: power on, power off, launch,
-> the prompt on exit and gamepad navigation. 0.2.0 (new version notice and command run when you
-> finish) is not yet tested on a Deck. Other hosts, and the built-in Wake-on-LAN and SSH methods, are still
-> untested (see [docs/HISTORY.md](docs/HISTORY.md), in Spanish).
+> **Status: 0.2.0, tested on a single Steam Deck** (OLED, SteamOS 3.9.5) with Moonshine. Other hosts, several PCs at
+> once, and the built-in Wake-on-LAN and SSH methods are still untested (see [docs/HISTORY.md](docs/HISTORY.md), in
+> Spanish).
 
 <p align="center">
   <img src="assets/capturas/panel-en.png" height="300" alt="Perigeo panel in the Quick Access menu: status, power on, power off, open Moonlight and games">

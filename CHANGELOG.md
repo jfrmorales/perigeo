@@ -1,6 +1,6 @@
 # Cambios
 
-## 0.2.0 — sin publicar
+## 0.2.0 — 28/12/2026
 
 - Aviso de versión nueva en el panel, con botón para actualizar mediante el instalador de Decky. Desactivable.
 - Orden opcional por equipo al terminar de jugar (por ejemplo, cerrar una VPN).

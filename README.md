@@ -10,10 +10,8 @@ Apollo, Moonshine…) y no hay que instalar nada en el PC.
 
 El perigeo es el punto de la órbita en el que la Luna está más cerca de la Tierra. Aquí, el PC es lo que se acerca.
 
-> **Estado: 0.2.0. La 0.1.0 está probada en una sola Steam Deck** (OLED, SteamOS 3.9.5) con Moonshine: encender, apagar, lanzar,
-> preguntar al salir y manejarlo con el mando. La 0.2.0 (aviso de versión y orden al terminar) aún no se ha
-> probado en una Deck. Falta comprobar otros servidores y Wake-on-LAN y SSH sin orden propia
-> (ver [docs/HISTORY.md](docs/HISTORY.md)).
+> **Estado: 0.2.0, probada en una sola Steam Deck** (OLED, SteamOS 3.9.5) con Moonshine. Falta comprobar otros
+> servidores, varios equipos a la vez, y Wake-on-LAN y SSH sin orden propia (ver [docs/HISTORY.md](docs/HISTORY.md)).
 
 <p align="center">
   <img src="assets/capturas/panel-es.png" height="300" alt="Panel de Perigeo en el menú «···»: estado, encender, apagar, abrir Moonlight y juegos">

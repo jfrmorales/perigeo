@@ -6,8 +6,8 @@ A [Decky Loader](https://decky.xyz) plugin to **power your gaming PC on and off 
 it has with [Moonlight](https://moonlight-stream.org). Works with any GameStream host (Sunshine, Apollo,
 Moonshine…); nothing to install on the PC.
 
-> **Status: 0.1.0, not yet tested on a Steam Deck.** The backend and the UI logic are unit tested; anything that
-> depends on Steam internals is unverified (see [docs/HALLAZGOS.md](docs/HALLAZGOS.md), in Spanish).
+> **Status: 0.1.0, tested on a single Steam Deck** (OLED, SteamOS 3.9.5) with Moonshine: power on, power off, launch and
+> the prompt on exit. Gamepad navigation, settings and other servers are still untested (see [docs/HISTORY.md](docs/HISTORY.md), in Spanish).
 
 *Screenshots pending.*
 

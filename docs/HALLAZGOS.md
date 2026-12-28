@@ -12,7 +12,7 @@ Lo marcado **(sin comprobar)** viene de leer código o tipos, no de una Deck. Co
 - Sin el flag `root` en `plugin.json`, el backend corre como el usuario de la Deck.
 - `@decky/ui` no se empaqueta: lo pone Decky (`DFL`). La versión de `package.json` es la del cargador 4.0.
 
-## Steam **(todo sin comprobar)**
+## Steam (comprobado en una Deck con SteamOS 3.9.5, salvo lo marcado)
 
 - En modo juego gamescope solo pone delante lo que lanza Steam: Moonlight se lanza desde un acceso oculto.
 - `SteamClient.Apps.AddShortcut` puede ignorar el nombre; se fija después con `SetShortcutName`.
@@ -20,7 +20,7 @@ Lo marcado **(sin comprobar)** viene de leer código o tipos, no de una Deck. Co
 - `RunGame` recibe el `gameid` en texto, no el `appid`; el origen 100 es «desde la biblioteca».
 - Las variables del guion van en las opciones de lanzamiento delante de `%command%`.
 - Se da por hecho que `unAppID` de las notificaciones de vida coincide con el `appid` del acceso.
-- El foco inicial de la pregunta se pide con `preferredFocus` en «Cancelar».
+- El foco inicial de la pregunta se pide con `preferredFocus` en «Cancelar» **(sin comprobar)**.
 - SDL abre el teclado en pantalla al crear la ventana bajo Steam: `SDL_ENABLE_SCREEN_KEYBOARD=0` (observado por
   Moonrise).
 

@@ -6,8 +6,8 @@ Plugin de [Decky Loader](https://decky.xyz) para **encender y apagar tu PC de ju
 lo que tiene con [Moonlight](https://moonlight-stream.org). Vale para cualquier servidor GameStream (Sunshine,
 Apollo, Moonshine…) y no hay que instalar nada en el PC.
 
-> **Estado: 0.1.0, todavía sin probar en una Steam Deck.** El backend y la lógica de la interfaz tienen pruebas;
-> lo que depende de Steam no está comprobado (ver [docs/HALLAZGOS.md](docs/HALLAZGOS.md)).
+> **Estado: 0.1.0, probado en una sola Steam Deck** (OLED, SteamOS 3.9.5) con Moonshine: encender, apagar, lanzar y
+> preguntar al salir. Falta comprobar el mando, los ajustes y otros servidores (ver [docs/HISTORY.md](docs/HISTORY.md)).
 
 <!-- Capturas pendientes: menú de acceso rápido, pregunta de encendido y ajustes. Se añaden tras probarlo en la Deck. -->
 *Capturas pendientes.*

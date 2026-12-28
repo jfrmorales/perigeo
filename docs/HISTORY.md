@@ -13,9 +13,16 @@ Decisiones tomadas al desarrollar:
 - **`make deck` copia el zip** a `~/Downloads`; la carpeta de plugins es de root y así no hace falta `sudo`.
 - **Zip** con carpeta `Perigeo/` (el nombre de `plugin.json`).
 
+Probado el 28/12/2026 en una Deck OLED (SteamOS 3.9.5, Decky 4.0.0) con Moonshine 0.22.0, pulsando los botones por CEF:
+
+- Instalación desde ZIP, estado, lista de aplicaciones y «Abrir Moonlight».
+- Lanzar una aplicación directamente y la pregunta al salir; sin respuesta, el PC sigue encendido.
+- Apagar y encender con órdenes propias, con confirmación. Sin confirmar no pasa nada. El servidor vuelve en 45 s.
+
 Pendiente:
 
-- Probar en una Deck y revisar lo marcado en [HALLAZGOS.md](HALLAZGOS.md).
+- Probar los botones del mando y el foco del diálogo, la pantalla de ajustes, Wake-on-LAN propio, la VPN y otra Deck.
+- Revisar lo que siga marcado en [HALLAZGOS.md](HALLAZGOS.md).
 - Capturas para los README.
 - Orden opcional «al terminar la sesión» (por ejemplo, para cerrar una VPN cuando se deja el PC encendido).
 - Menú «Jugar desde» de la ficha de cada juego (fuera de la v1).

@@ -27,6 +27,14 @@ function ask({ kind, host, game, playing }: Question) {
       ],
     });
   }
+  if (kind === "wake") {
+    return confirm({
+      title: t("ask_on_title", { host: host.name }),
+      lines: [],
+      cancelLabel: t("cancel"),
+      options: [{ answer: "power", label: t("power_on") }],
+    });
+  }
   const after = kind === "after";
   const lines = [playing ? t("ask_off_game") : t("ask_off_body")];
   if (after) lines.push(t("ask_off_after"));

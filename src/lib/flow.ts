@@ -7,7 +7,8 @@ import { errorText, t } from "./i18n";
 export type Answer = "cancel" | "power" | "skip";
 
 export interface Question {
-  kind: "on" | "off" | "after";
+  /** `on`: hace falta para lanzar algo; `wake`: encender sin más, desde el menú. */
+  kind: "on" | "wake" | "off" | "after";
   host: Host;
   /** Nombre del juego que se quiere lanzar, o del que está abierto. */
   game?: string | null;
@@ -121,7 +122,9 @@ export class Flows {
     }
   }
 
+  /** Encender desde el menú: también pregunta, por si el toque es accidental. */
   async powerOn(host: Host): Promise<void> {
+    if ((await this.deps.ask({ kind: "wake", host })) !== "power") return;
     await this.run(host, () => this.deps.powerOn(host.uuid), "toast_on");
   }
 

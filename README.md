@@ -17,7 +17,7 @@ Apollo, Moonshine…) y no hay que instalar nada en el PC.
 En el menú de acceso rápido («···»):
 
 - **Estado** del PC: apagado o inalcanzable, arrancando, listo o con una partida abierta (y cuál).
-- **Encender** y **Apagar**. Apagar pide siempre confirmación y avisa si hay una partida abierta.
+- **Encender** y **Apagar**. Los dos piden siempre confirmación, y apagar avisa si hay una partida abierta.
 - **Juegos** del PC (los que Moonlight tiene guardados) y un botón para abrir Moonlight.
 - Si lanzas algo con el PC apagado, **pregunta antes de encender**. «Cancelar» es lo enfocado y lo que vale si no
   respondes en 20 segundos; la pulsación que abre la pregunta no cuenta.

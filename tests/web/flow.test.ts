@@ -105,6 +105,20 @@ describe("lanzar", () => {
   });
 });
 
+describe("encender desde el menú", () => {
+  it("pregunta y por defecto no enciende", async () => {
+    const s = setup([status("off")]);
+    await s.flows.powerOn(host);
+    expect(s.questions.map((q) => q.kind)).toEqual(["wake"]);
+    expect(s.log).toEqual([]);
+  });
+  it("enciende si se confirma", async () => {
+    const s = setup([status("ready", op({ done: true, ok: true }))], "power");
+    await s.flows.powerOn(host);
+    expect(s.log).toEqual(["on", "notify:pc-juegos is on"]);
+  });
+});
+
 describe("apagar", () => {
   it("siempre pregunta y por defecto no apaga", async () => {
     const s = setup([status("playing")]);

@@ -16,7 +16,7 @@ Moonshine…); nothing to install on the PC.
 In the Quick Access menu:
 
 - PC **status**: off or unreachable, booting, ready, or running a game (and which one).
-- **Power on** and **Power off**. Powering off always asks, and warns about a running game.
+- **Power on** and **Power off**. Both always ask for confirmation, and powering off warns about a running game.
 - The PC's **games** (as cached by Moonlight) and a button to open Moonlight.
 - Launching anything while the PC is off **asks before powering it on**. "Cancel" is focused and is what happens if
   you don't answer within 20 seconds; the button press that opens the prompt is ignored.
